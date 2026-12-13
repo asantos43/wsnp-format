@@ -1,0 +1,1624 @@
+
+
+
+
+Network Working Group                                          A. Santos
+Internet-Draft                                          13 December 2026
+Intended status: Standards Track                                        
+Expires: 16 June 2027
+
+
+                  The Web SNaPshot (WSNP) File Format
+                      draft-santos-wsnp-format-00
+
+Abstract
+
+   This document defines WSNP (Web SNaPshot), a file format that keeps
+   one web page, as it was on screen, together with every file it needs,
+   so that it can be read offline.  A WSNP file is a ZIP archive with a
+   fixed structure, described by a JSON manifest.  The format has two
+   profiles: ".wsnp", which holds one page, and ".wsnpx", which holds an
+   application made of one or more pages with scripts of its own.  This
+   document also defines password protection, a signature of the
+   manifest, validation rules for readers, and two media types.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF).  Note that other groups may also distribute
+   working documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 16 June 2027.
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+
+
+
+
+
+
+
+
+
+Santos                    Expires 16 June 2027                  [Page 1]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+   Please review these documents carefully, as they describe your rights
+   and restrictions with respect to this document.  Code Components
+   extracted from this document must include Revised BSD License text as
+   described in Section 4.e of the Trust Legal Provisions and are
+   provided without warranty as described in the Revised BSD License.
+
+Table of Contents
+
+   1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   3
+     1.1.  Summary . . . . . . . . . . . . . . . . . . . . . . . . .   3
+     1.2.  Requirements Language . . . . . . . . . . . . . . . . . .   4
+     1.3.  Terminology . . . . . . . . . . . . . . . . . . . . . . .   4
+   2.  Container . . . . . . . . . . . . . . . . . . . . . . . . . .   4
+   3.  Identification  . . . . . . . . . . . . . . . . . . . . . . .   5
+   4.  Layout  . . . . . . . . . . . . . . . . . . . . . . . . . . .   6
+   5.  Paths . . . . . . . . . . . . . . . . . . . . . . . . . . . .   6
+   6.  The Manifest  . . . . . . . . . . . . . . . . . . . . . . . .   7
+     6.1.  Top-Level Fields  . . . . . . . . . . . . . . . . . . . .   7
+     6.2.  Entries of "files"  . . . . . . . . . . . . . . . . . . .   8
+     6.3.  Example . . . . . . . . . . . . . . . . . . . . . . . . .   9
+   7.  The Page  . . . . . . . . . . . . . . . . . . . . . . . . . .  10
+   8.  Profiles: ".wsnp" and ".wsnpx"  . . . . . . . . . . . . . . .  11
+     8.1.  Layout and Manifest of a ".wsnpx" . . . . . . . . . . . .  12
+     8.2.  Scripts . . . . . . . . . . . . . . . . . . . . . . . . .  13
+     8.3.  Opening: The User Decides . . . . . . . . . . . . . . . .  13
+     8.4.  Permissions . . . . . . . . . . . . . . . . . . . . . . .  14
+     8.5.  The Reader API  . . . . . . . . . . . . . . . . . . . . .  14
+     8.6.  Security Policy of a ".wsnpx" . . . . . . . . . . . . . .  15
+     8.7.  From One to the Other . . . . . . . . . . . . . . . . . .  16
+   9.  Password Protection . . . . . . . . . . . . . . . . . . . . .  16
+     9.1.  Layout of a Protected File  . . . . . . . . . . . . . . .  16
+     9.2.  Encryption  . . . . . . . . . . . . . . . . . . . . . . .  17
+     9.3.  Rules . . . . . . . . . . . . . . . . . . . . . . . . . .  18
+   10. Readers and Web Apps  . . . . . . . . . . . . . . . . . . . .  18
+     10.1.  Validation . . . . . . . . . . . . . . . . . . . . . . .  19
+     10.2.  Additional Checks for ".wsnpx" . . . . . . . . . . . . .  20
+   11. Versions  . . . . . . . . . . . . . . . . . . . . . . . . . .  20
+   12. Signing the Manifest (1.1)  . . . . . . . . . . . . . . . . .  20
+     12.1.  The File . . . . . . . . . . . . . . . . . . . . . . . .  21
+     12.2.  The Signer . . . . . . . . . . . . . . . . . . . . . . .  22
+     12.3.  Checking . . . . . . . . . . . . . . . . . . . . . . . .  22
+     12.4.  Known Answer . . . . . . . . . . . . . . . . . . . . . .  22
+     12.5.  Changing a Signed File . . . . . . . . . . . . . . . . .  23
+   13. Security Considerations . . . . . . . . . . . . . . . . . . .  23
+     13.1.  Untrusted Content  . . . . . . . . . . . . . . . . . . .  23
+
+
+
+Santos                    Expires 16 June 2027                  [Page 2]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+     13.2.  Integrity and Signatures . . . . . . . . . . . . . . . .  23
+     13.3.  Password Protection  . . . . . . . . . . . . . . . . . .  24
+     13.4.  Privacy  . . . . . . . . . . . . . . . . . . . . . . . .  24
+   14. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  24
+     14.1.  application/vnd.wsnp+zip . . . . . . . . . . . . . . . .  24
+     14.2.  application/vnd.wsnp.x+zip . . . . . . . . . . . . . . .  25
+   15. References  . . . . . . . . . . . . . . . . . . . . . . . . .  25
+     15.1.  Normative References . . . . . . . . . . . . . . . . . .  25
+     15.2.  Informative References . . . . . . . . . . . . . . . . .  27
+   Appendix A.  Implementation Status  . . . . . . . . . . . . . . .  28
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  29
+
+1.  Introduction
+
+   A ".wsnp" file is the "photo" of one web page, to keep and read
+   offline: the page as it was on screen, every file it needs, and the
+   small local scripts that give its carousels, tabs and menus their
+   behaviour back.  Like ".docx" or ".epub", it is a ZIP archive with a
+   fixed structure.
+
+   A ".wsnpx" file is its sibling for applications: the same container,
+   but it may carry scripts of its own that turn the saved pages into an
+   application, run only when the user allows them (Section 8), as
+   ".xlsm" is to ".xlsx".
+
+1.1.  Summary
+
+    +================+===============================================+
+    | Item           | Value                                         |
+    +================+===============================================+
+    | Extension      | ".wsnp"                                       |
+    +----------------+-----------------------------------------------+
+    | Media type     | application/vnd.wsnp+zip (not registered with |
+    |                | IANA yet)                                     |
+    +----------------+-----------------------------------------------+
+    | Container      | ZIP, entries stored or DEFLATE-compressed; no |
+    |                | ZIP64, no ZIP encryption                      |
+    +----------------+-----------------------------------------------+
+    | Identification | first entry "mimetype", stored, holding the   |
+    |                | media type                                    |
+    +----------------+-----------------------------------------------+
+    | Description    | "manifest.json"                               |
+    +----------------+-----------------------------------------------+
+    | Entry point    | "index.html"                                  |
+    +----------------+-----------------------------------------------+
+    | Version        | "format_version" "1.0" in the manifest ("1.1" |
+    |                | when the file is signed)                      |
+    +----------------+-----------------------------------------------+
+
+
+
+Santos                    Expires 16 June 2027                  [Page 3]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+    | Signature      | optional "signature.json" (1.1): the manifest |
+    |                | signed by the writer's key (Section 12)       |
+    +----------------+-----------------------------------------------+
+    | Family         | ".wsnpx" (application/vnd.wsnp.x+zip): the    |
+    |                | profile with an application's scripts         |
+    |                | (Section 8)                                   |
+    +----------------+-----------------------------------------------+
+
+                      Table 1: Summary of the Format
+
+   No format was found using ".wsnp" or ".wsnpx" when they were chosen
+   (September 2026); the nearest are ".snp", ".wsn", ".npx" and ".wspx",
+   all unrelated.
+
+1.2.  Requirements Language
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in
+   BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+1.3.  Terminology
+
+   Writer:  a program that makes WSNP files.
+
+   Reader:  a program or web site that opens WSNP files.
+
+   Snapshot:  the content of one WSNP file.
+
+   Entry:  one file inside the ZIP archive.
+
+2.  Container
+
+   *  A ".wsnp" is a standard ZIP archive [ZIP] that any unzip tool
+      opens.  Renamed to ".zip" and unzipped, it gives a folder whose
+      "index.html" opens in a browser and works offline.
+
+   *  Every entry MUST be stored (method 0) or DEFLATE-compressed
+      [RFC1951] (method 8), so a browser can read it natively
+      (DecompressionStream('deflate-raw') [COMPRESSION]).
+
+   *  The archive MUST NOT use ZIP64 (so it stays under 4 GB) or ZIP-
+      level encryption (the old ZipCrypto is weak, and WinZip AES is not
+      something a browser reads natively).  Password protection is the
+      format's own layer (Section 9).
+
+
+
+
+
+Santos                    Expires 16 June 2027                  [Page 4]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   *  File names are UTF-8 (flag bit 11), although the path rules
+      (Section 5) keep them to ASCII.
+
+   *  The uncompressed sizes of all entries MUST NOT add up to more than
+      4 294 967 295 bytes, and "manifest.json" MUST NOT be larger than
+      64 MiB.  Readers MUST refuse a file that exceeds either limit, and
+      MUST stop decompressing an entry, and refuse the file, as soon as
+      it yields more bytes than the ZIP central directory declares for
+      it.
+
+   *  Readers find the entries through the ZIP's central directory, so
+      they can read any one entry without reading the rest: from a local
+      file (the File API [FILEAPI]) or from a server (HTTP range
+      requests [RFC9110]).
+
+3.  Identification
+
+   The first entry of the archive MUST be named "mimetype", be stored
+   (not compressed), have no extra field, and contain exactly the media
+   type in ASCII, with no line break.  This is the rule EPUB [EPUB] and
+   OpenDocument [ODF] use: a program recognises the file from its first
+   bytes, whatever its name.
+
+       +========+==========================+=======================+
+       | Offset | Bytes                    | Meaning               |
+       +========+==========================+=======================+
+       | 0      | 50 4B 03 04              | ZIP local file header |
+       +--------+--------------------------+-----------------------+
+       | 8      | 00 00                    | method: stored        |
+       +--------+--------------------------+-----------------------+
+       | 26     | 08 00                    | name length: 8        |
+       +--------+--------------------------+-----------------------+
+       | 28     | 00 00                    | extra field length: 0 |
+       +--------+--------------------------+-----------------------+
+       | 30     | mimetype                 | the entry's name      |
+       +--------+--------------------------+-----------------------+
+       | 38     | application/vnd.wsnp+zip | the entry's content,  |
+       |        |                          | the media type        |
+       +--------+--------------------------+-----------------------+
+
+           Table 2: Fixed Offsets at the Start of a ".wsnp" File
+
+   0000 50 4b 03 04 14 00 00 08 00 00 .. .. .. .. .. .. PK..............
+   0010 .. .. 18 00 00 00 18 00 00 00 08 00 00 00 6d 69 ..............mi
+   0020 6d 65 74 79 70 65 61 70 70 6c 69 63 61 74 69 6f metypeapplicatio
+   0030 6e 2f 76 6e 64 2e 77 73 6e 70 2b 7a 69 70 ..    n/vnd.wsnp+zip..
+
+                    Figure 1: Example of the First Bytes
+
+
+
+Santos                    Expires 16 June 2027                  [Page 5]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   (".." are the date, time and CRC, which vary.)
+
+4.  Layout
+
+   mimetype          application/vnd.wsnp+zip (first, stored)
+   manifest.json     describes the file (Section 6)
+   signature.json    the signature of the manifest
+                     (optional, 1.1; Section 12)
+   index.html        the page
+   assets/           every file the page uses, by kind:
+     images/           pictures, icons, SVG, pictures of frames
+                       from other sites
+     styles/           stylesheets
+     fonts/            fonts
+     media/            video, audio, subtitles
+     files/            files the page links to for download (PDF,
+                       archives, office documents...), and anything
+                       else
+   _wsnp/            the format's own files:
+     offline.js        the offline scripts of the page (when it needs
+                       them)
+     offline-2.js ...  the offline scripts of a frame that needs a
+                       different set
+     preview.jpg       a picture of the page as it was on screen
+                       (optional)
+
+                   Figure 2: Entries of a ".wsnp" Archive
+
+   *  Every file of the snapshot MUST be under "assets/", in one of the
+      five folders.  The folder is a convenience for people browsing an
+      unzipped copy; readers MUST rely on the manifest's "media_type",
+      never on the folder.
+
+   *  The folder "_wsnp/" is reserved for the format's own files.
+
+   *  A reader MUST ignore entries it does not know, so later 1.x
+      versions can add some.
+
+5.  Paths
+
+   Every entry name MUST:
+
+   *  use only the characters "A-Z a-z 0-9 . _ - /";
+
+   *  be relative: no leading "/", no empty segment, no "." or ".."
+      segment;
+
+   *  be at most 255 characters;
+
+
+
+Santos                    Expires 16 June 2027                  [Page 6]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   *  be unique even when upper and lower case are treated as the same,
+      so it unzips the same way on Windows and macOS.
+
+   References inside the page and its stylesheets are relative too:
+   "index.html" refers to "assets/images/logo-1k3f9a.png", and a
+   stylesheet in "assets/styles/" refers to "../fonts/serif-2b7c.woff2".
+   A snapshot unzipped into a folder of any static web server works as
+   is.
+
+6.  The Manifest
+
+   "manifest.json" is JSON [RFC8259] encoded in UTF-8.  Readers MUST
+   ignore fields they do not know.  A field marked REQUIRED MUST be
+   present with the type given here, and a reader MUST refuse a file in
+   which one is absent or has another type.  A field marked OPTIONAL may
+   be absent; when present, it has the type given here.
+
+6.1.  Top-Level Fields
+
+   "format": "wsnp"
+      REQUIRED.
+
+   "format_version": string "major.minor"
+      REQUIRED. "1.0", or "1.1" for a signed file; see Section 11.
+
+   "generator": object { name, version }
+      REQUIRED, with both "name" and "version" as strings.  The program
+      that wrote the file, e.g., { "name": "PageKeep", "version":
+      "1.5.0" }.
+
+   "created": string, ISO 8601 [ISO8601]
+      REQUIRED.  When the page was captured.
+
+   "title": string
+      REQUIRED.  The original page's title (its title element, else its
+      first h1 element, else its address).
+
+   "description": string
+      REQUIRED.  The original page's description (the "description" meta
+      element, else the "og:description" one); "" when it has none.
+
+   "source": object
+      REQUIRED.  Where the page came from: "url" (REQUIRED), the address
+      in the browser's tab, an absolute URL with the scheme "http",
+      "https" or "file"; "canonical" (OPTIONAL), the page's canonical
+      link, or ""; "language" (OPTIONAL), the page's "lang", or "".
+
+
+
+
+
+Santos                    Expires 16 June 2027                  [Page 7]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   "pages": array
+      REQUIRED.  The pages of the file: [{ entry, title, description,
+      source }], where "entry" is REQUIRED and the others are OPTIONAL;
+      a ".wsnp" holds exactly one, whose "entry" is "index.html".
+
+   "preview": string
+      OPTIONAL. "_wsnp/preview.jpg" when there is one.
+
+   "viewport": object { width, height, device_pixel_ratio }
+      REQUIRED, with "width" and "height" (REQUIRED) and
+      "device_pixel_ratio" (OPTIONAL), all numbers.  The browser
+      window's size in CSS pixels, and its pixel ratio, at capture time.
+
+   "capture": object
+      OPTIONAL.  How it was captured: "load_whole_page" (true when the
+      page was scrolled through and "Load more" pressed first).
+
+   "converted_from": object
+      OPTIONAL.  Present when a program made the file from another
+      format, such as a plain ZIP saved by PageKeep: "format" ("zip")
+      and "tool" (the program named in the original's "snapshot.json",
+      e.g., "Page Snapshot 1.0.0").  Facts the original did not record
+      ("viewport", "capture") then hold defaults.
+
+   "files": array
+      REQUIRED.  One entry per file of the archive except "mimetype" and
+      "manifest.json" (Section 6.2).  From 1.1, "signature.json" is not
+      listed either (Section 12).
+
+   "failed": array
+      REQUIRED; [] when everything was saved.  What could not be saved:
+      [{ url, reason }]; those references were removed from the page.
+
+6.2.  Entries of "files"
+
+   "path": string
+      REQUIRED.  The entry's name in the archive.
+
+   "original_url": string
+      OPTIONAL.  The address it was saved from, for files that came from
+      the web.
+
+   "media_type": string
+      REQUIRED.  The type to serve it with ("text/css", "image/png"...).
+
+   "bytes": number
+      REQUIRED.  Its size, uncompressed, a non-negative integer.
+
+
+
+
+Santos                    Expires 16 June 2027                  [Page 8]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   "sha256": string
+      REQUIRED.  The SHA-256 [FIPS180-4] of its uncompressed bytes, as
+      64 lowercase hex digits.
+
+   "source": string
+      REQUIRED.  How it was obtained, one of: "page" (the bytes the
+      browser had already loaded), "tab" (requested by the tab from its
+      own site), "network" (downloaded in the tab's context), "picture"
+      (a picture the capture took, e.g., of a frame from another site),
+      "generated" (made by the writer: "index.html", "_wsnp/*").
+
+   The manifest describes the file, not the page's behaviour: what the
+   offline scripts need (the recorded carousels, for instance) lives in
+   the page itself, in script elements of type "application/json" that
+   never run.
+
+6.3.  Example
+
+   {
+     "format": "wsnp",
+     "format_version": "1.0",
+     "generator": { "name": "PageKeep", "version": "1.5.0" },
+     "created": "2026-09-29T14:45:12.345Z",
+     "title": "Harbor Times - Local news",
+     "description": "News from the harbor and the old town.",
+     "source": {
+       "url": "https://harbortimes.example/",
+       "canonical": "https://harbortimes.example/",
+       "language": "en"
+     },
+     "pages": [{
+       "entry": "index.html",
+       "title": "Harbor Times - Local news",
+       "description": "News from the harbor and the old town.",
+       "source": {
+         "url": "https://harbortimes.example/",
+         "canonical": "https://harbortimes.example/",
+         "language": "en"
+       }
+     }],
+     "preview": "_wsnp/preview.jpg",
+     "viewport": {
+       "width": 1280, "height": 800, "device_pixel_ratio": 1
+     },
+     "capture": { "load_whole_page": true },
+     "files": [
+       { "path": "index.html", "media_type": "text/html",
+         "bytes": 48213, "sha256": "9f2c...", "source": "generated" },
+
+
+
+Santos                    Expires 16 June 2027                  [Page 9]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+       { "path": "assets/styles/site-1x05wni.css",
+         "original_url": "https://harbortimes.example/site.css",
+         "media_type": "text/css",
+         "bytes": 10422, "sha256": "4b1e...", "source": "page" },
+       { "path": "assets/images/logo-1qg48nw.svg",
+         "original_url": "https://harbortimes.example/logo.svg",
+         "media_type": "image/svg+xml",
+         "bytes": 1804, "sha256": "c07a...", "source": "page" },
+       { "path": "_wsnp/offline.js", "media_type": "text/javascript",
+         "bytes": 21877, "sha256": "e5d3...", "source": "generated" },
+       { "path": "_wsnp/preview.jpg", "media_type": "image/jpeg",
+         "bytes": 142380, "sha256": "71aa...", "source": "generated" }
+     ],
+     "failed": [
+       { "url": "https://cdn.example/old-banner.png",
+         "reason": "HTTP 404" }
+     ]
+   }
+
+                        Figure 3: A "manifest.json"
+
+7.  The Page
+
+   *  "index.html" is the page as it was on screen, with every reference
+      to a saved file rewritten to its path in the archive.  Opening it
+      MUST NOT contact the network: the page's own scripts, "ping"
+      attributes, cross-origin frames and every reference to something
+      that could not be saved are removed.  Links (the "href" of "a"
+      elements) and canonical links keep their absolute addresses: they
+      load nothing by themselves.
+
+   *  The page MUST NOT contain inline script.  The only scripts are the
+      format's own files in "_wsnp/" (the writer's offline scripts,
+      never the page's own), loaded with the "src" attribute of script
+      elements; inline event handlers ("onclick=" ...) are removed.  So
+      a reader can show the page under a strict Content Security Policy
+      [CSP3] that allows scripts only from itself (Section 10).  Data
+      for those scripts is in script elements of type "application/
+      json", which never run.
+
+   *  A frame of the page whose content could be read is saved inline
+      (the "srcdoc" attribute of an "iframe" element); its scripts from
+      "_wsnp/" resolve against the page's address, as they do in
+      "srcdoc" documents [HTML].
+
+   *  Inline styles ("style" elements and "style" attributes) are
+      allowed.
+
+
+
+
+Santos                    Expires 16 June 2027                 [Page 10]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+8.  Profiles: ".wsnp" and ".wsnpx"
+
+   As ".xlsx" and ".xlsm" share one container and differ in what they
+   may contain (macros), the WSNP family has two profiles, told apart by
+   the extension _and_ by the "mimetype" entry:
+
+   +==========+===================+===================================+
+   |          | ".wsnp"           | ".wsnpx"                          |
+   +==========+===================+===================================+
+   | Purpose  | the "photo" of    | an application: one or more pages |
+   |          | one page, to read | with scripts of their own that    |
+   |          | offline           | give them features (notes,        |
+   |          |                   | highlights, quizzes, calculators, |
+   |          |                   | dashboards over saved data...)    |
+   +----------+-------------------+-----------------------------------+
+   | Media    | application/      | application/vnd.wsnp.x+zip        |
+   | type     | vnd.wsnp+zip      |                                   |
+   +----------+-------------------+-----------------------------------+
+   | "format" | "wsnp"            | "wsnpx"                           |
+   | in the   |                   |                                   |
+   | manifest |                   |                                   |
+   +----------+-------------------+-----------------------------------+
+   | Scripts  | only the writer's | any scripts in "app/", under the  |
+   |          | offline scripts   | rules of Section 8.2              |
+   |          | in "_wsnp/",      |                                   |
+   |          | which restore the |                                   |
+   |          | page's behaviour  |                                   |
+   +----------+-------------------+-----------------------------------+
+   | Pages    | exactly one       | one or more                       |
+   +----------+-------------------+-----------------------------------+
+   | Opening  | scripts run at    | scripts run only after the user   |
+   |          | once (they are    | allows them (Section 8.3)         |
+   |          | the writer's own, |                                   |
+   |          | known and small)  |                                   |
+   +----------+-------------------+-----------------------------------+
+   | Readers  | any WSNP reader   | a ".wsnpx"-aware reader only      |
+   +----------+-------------------+-----------------------------------+
+
+                        Table 3: The Two Profiles
+
+   A reader that only knows ".wsnp" MUST refuse a ".wsnpx" and say that
+   it is a snapshot with an application it cannot open (as office
+   programs warn about macros), never "broken file".
+
+   Everything in Sections 2 to 7 and 9 to 12 applies to ".wsnpx" too,
+   except what this section changes.
+
+
+
+
+
+Santos                    Expires 16 June 2027                 [Page 11]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+8.1.  Layout and Manifest of a ".wsnpx"
+
+   mimetype       application/vnd.wsnp.x+zip (first, stored)
+   manifest.json  as in Section 6, with "format": "wsnpx" and the
+                  "app" object below
+   signature.json the signature of the manifest (optional, 1.1;
+                  Section 12)
+   index.html     the first page (other pages: any .html file listed
+                  in "pages")
+   assets/        the pages' files, as in a .wsnp
+   app/           the application: its scripts (classic or modules),
+                  styles, pictures, fonts
+   data/          data the application reads and writes (JSON, text,
+                  CSV...)
+   _wsnp/         the format's own files, as in a .wsnp
+
+                  Figure 4: Entries of a ".wsnpx" Archive
+
+   The manifest adds:
+
+   "app": object
+      REQUIRED.  The application the file carries.  In it, "name",
+      "version", "description" and "permissions" are REQUIRED.
+
+   "app.name": string
+      Its name, shown to the user before its scripts run.
+
+   "app.version": string
+      Its version.
+
+   "app.description": string
+      What it does, in one or two sentences, shown with the name.
+
+   "app.entry": string
+      OPTIONAL.  The page opened first (default: "pages[0].entry").
+
+   "app.permissions": array
+      What it asks for beyond running offline (Section 8.4); [] when
+      nothing.
+
+   "app.origins": array of strings
+      REQUIRED with the "network" permission, and absent without it: the
+      origins it may contact ("https://api.example.com").
+
+   "pages" may list several pages, each { entry, title, description,
+   source }; "source" is optional for pages the application made itself.
+
+
+
+
+
+Santos                    Expires 16 June 2027                 [Page 12]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+8.2.  Scripts
+
+   *  Scripts MUST be files of the archive, in "app/" (or "_wsnp/"),
+      listed in "files" with their SHA-256 and "text/javascript".
+      Loading code from the network is forbidden, even with the
+      "network" permission: every line that runs is in the file and
+      covered by its hashes.
+
+   *  Pages load them with the "src" attribute of script elements
+      (classic or of type "module"), and modules import each other by
+      relative paths.  Inline scripts and inline event handlers stay
+      forbidden, so readers can keep "script-src 'self'".
+
+   *  Code MUST NOT build code from strings ("eval", "new Function",
+      "setTimeout" with a string): readers do not allow "'unsafe-eval'".
+      WebAssembly modules [WASM] in "app/" MAY be used; readers that
+      allow them add "'wasm-unsafe-eval'".
+
+   *  The application talks to the reader only through the reader API of
+      Section 8.5; it sees nothing of the reader, of other snapshots or
+      of the user's computer.
+
+   *  A writer SHOULD NOT copy a site's own scripts into "app/": they
+      expect their server and would fail offline. ".wsnpx" scripts are
+      written for the snapshot.
+
+8.3.  Opening: The User Decides
+
+   *  A reader MUST open a ".wsnpx" with its scripts off, showing its
+      pages as they are, and a bar naming the application ("app.name",
+      "app.version", "app.description") and what it asks for
+      ("app.permissions", "app.origins"), with a button to enable it.
+
+   *  Scripts run only after the user enables them.  The reader MAY
+      remember the choice for that exact application: the SHA-256 of
+      every file in "app/" and of the manifest's "app" object.  If any
+      of them changes, it asks again.
+
+   *  A file whose hashes do not match its manifest MUST never run its
+      scripts.
+
+   *  The user can turn the application off again at any time.
+
+   *  A signature (Section 12), even from a trusted signer, MUST NOT
+      enable the scripts by itself.
+
+
+
+
+
+
+Santos                    Expires 16 June 2027                 [Page 13]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+8.4.  Permissions
+
+   An application with no permission runs offline, in memory, and
+   forgets everything when closed.  It can ask for:
+
+      +============+===============================================+
+      | Permission | What the reader grants                        |
+      +============+===============================================+
+      | storage    | keep data between openings, through the       |
+      |            | reader API ("storage.*"), in a store of its   |
+      |            | own tied to "app.name" and the file           |
+      +------------+-----------------------------------------------+
+      | save       | write its data back into the file: the reader |
+      |            | saves a new ".wsnpx" with the changed files   |
+      |            | of "data/" (and new hashes), after the user   |
+      |            | confirms; for a signed file, see Section 12.5 |
+      +------------+-----------------------------------------------+
+      | download   | offer files to the user ("download"), who     |
+      |            | chooses where to save them                    |
+      +------------+-----------------------------------------------+
+      | clipboard  | write text to the clipboard, only in answer   |
+      |            | to a click                                    |
+      +------------+-----------------------------------------------+
+      | network    | contact the origins in "app.origins", and     |
+      |            | only those ("connect-src"); never to load     |
+      |            | code                                          |
+      +------------+-----------------------------------------------+
+
+                           Table 4: Permissions
+
+   A reader grants only the permissions it knows and the user accepted;
+   the others are refused, and the application must cope without them.
+   Unknown permissions are shown to the user as such.
+
+8.5.  The Reader API
+
+   The application runs in a sandboxed frame without "allow-same-
+   origin", so it has no storage of its own.  It asks the reader with
+   "window.parent.postMessage", and the reader answers the same way:
+
+   // request
+   { wsnpx: 1, id: 7, call: 'storage.get', args: { key: 'notes' } }
+
+   // answer
+   { wsnpx: 1, id: 7, result: { ... } }
+
+   // answer, on error
+   { wsnpx: 1, id: 7, error: 'not allowed' }
+
+
+
+Santos                    Expires 16 June 2027                 [Page 14]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+                Figure 5: A Request and Its Possible Answers
+
+    +=================+=====================+=========================+
+    | Call            | Arguments           | Permission              |
+    +=================+=====================+=========================+
+    | info            | none                | none: returns { reader, |
+    |                 |                     | version, permissions }  |
+    |                 |                     | (what was granted)      |
+    +-----------------+---------------------+-------------------------+
+    | data.read       | { path } (inside    | none: reads a file of   |
+    |                 | "data/")            | "data/" as it is in the |
+    |                 |                     | archive, or as          |
+    |                 |                     | "data.write" left it    |
+    +-----------------+---------------------+-------------------------+
+    | data.write      | { path, text } or { | none: changes "data/"   |
+    |                 | path, bytes }       | in memory; kept only    |
+    |                 |                     | with "save"             |
+    +-----------------+---------------------+-------------------------+
+    | save            | none                | "save": the reader      |
+    |                 |                     | writes the file back    |
+    |                 |                     | (after the user         |
+    |                 |                     | confirms)               |
+    +-----------------+---------------------+-------------------------+
+    | storage.get,    | { key }, { key,     | "storage"               |
+    | storage.set,    | value }, { key }    |                         |
+    | storage.remove  |                     |                         |
+    +-----------------+---------------------+-------------------------+
+    | download        | { name, media_type, | "download"              |
+    |                 | text } or { name,   |                         |
+    |                 | media_type, bytes } |                         |
+    +-----------------+---------------------+-------------------------+
+    | clipboard.write | { text }            | "clipboard"             |
+    +-----------------+---------------------+-------------------------+
+
+                      Table 5: Calls of the Reader API
+
+   Values are anything structured clone accepts [HTML].  Readers MUST
+   check the message's source frame, answer only calls from the snapshot
+   they show, and refuse calls that need a permission not granted.  New
+   calls come in later minor versions; an application calls "info" first
+   and relies only on what it lists.
+
+8.6.  Security Policy of a ".wsnpx"
+
+   As in Section 10, with scripts from the file only, and the network
+   opened only to "app.origins" when "network" is granted:
+
+
+
+
+
+Santos                    Expires 16 June 2027                 [Page 15]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   default-src 'self' data:; script-src 'self';
+   style-src 'self' 'unsafe-inline' data:;
+   connect-src 'self' <app.origins, when granted>
+
+   (plus "'wasm-unsafe-eval'" in "script-src" for readers that allow
+   WebAssembly).  The frame's sandbox is "allow-scripts", plus "allow-
+   downloads" with the "download" permission and "allow-modals" when the
+   reader wants to allow "alert" and "confirm".
+
+8.7.  From One to the Other
+
+   A ".wsnp" becomes a ".wsnpx" when a program (a viewer, a web app)
+   adds an application to it: "mimetype" and "format" change, "app/",
+   "data/" and "app" are added, and the page stays as it was.  Removing
+   "app/", "data/" and the extra pages turns it back into a ".wsnp".
+
+9.  Password Protection
+
+   A ".wsnp" can be protected with a password, like an encrypted PDF, so
+   it can be sent to someone and read only by who knows the password.
+   Only standard algorithms available in every browser (Web Crypto
+   [WEBCRYPTO]) and in Node.js are used, so any reader can do it without
+   a library.
+
+9.1.  Layout of a Protected File
+
+   A protected file is still a ZIP, still ".wsnp", and still starts with
+   the same "mimetype" entry.  It holds exactly three entries, in this
+   order, all stored:
+
+   1.  "mimetype", as in Section 3;
+
+   2.  "encryption.json", readable, with the parameters only (Figure 6);
+
+   3.  "_wsnp/encrypted": the _whole open ".wsnp"_ (its own "mimetype",
+       manifest, page and files), encrypted.  Decrypting it gives back
+       an ordinary open ".wsnp", to which everything else in this
+       document applies.
+
+
+
+
+
+
+
+
+
+
+
+
+
+Santos                    Expires 16 June 2027                 [Page 16]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   {
+     "encryption_version": "1.0",
+     "kdf": {
+       "name": "PBKDF2",
+       "hash": "SHA-256",
+       "iterations": 600000,
+       "salt": "<16 bytes, base64>"
+     },
+     "cipher": {
+       "name": "AES-256-GCM",
+       "chunk_size": 1048576,
+       "nonce_prefix": "<8 bytes, base64>"
+     },
+     "payload": "_wsnp/encrypted",
+     "payload_bytes": 1532871
+   }
+
+                       Figure 6: An "encryption.json"
+
+9.2.  Encryption
+
+   Key:  PBKDF2 [RFC8018] with SHA-256 over the password (UTF-8, Unicode
+      Normalization Form C [UAX15]), the random 16-byte "salt" and
+      "iterations" rounds, giving a 256-bit AES key.  Writers MUST use
+      at least 600 000 rounds (the OWASP figure in 2026 [OWASP]); the
+      number is in the file so it can grow.  Writers MUST NOT use more
+      than 10 000 000.  Readers MUST refuse fewer than 100 000 or more
+      than 10 000 000.
+
+   Chunks:  The open file is cut into chunks of "chunk_size" bytes
+      (1 MiB; between 1 KiB and 16 MiB), the last one shorter (an empty
+      file is one empty chunk).  Chunk i (from 0) is encrypted with AES-
+      256-GCM [SP800-38D], a 128-bit tag, the nonce "nonce_prefix" (8
+      random bytes) followed by i as a 4-byte big-endian number, and as
+      additional data i (4 bytes, big-endian) followed by one byte, 1
+      for the last chunk and 0 for the others. "_wsnp/encrypted" is the
+      encrypted chunks one after the other, each "chunk_size + 16" bytes
+      long except the last.
+
+   Integrity:  Because of the additional data, chunks cannot be
+      reordered, dropped or the file cut short without the reader
+      noticing. "payload_bytes", the size of the open file, is checked
+      after decryption.  Before allocating memory for it, a reader MUST
+      also check that the size of "_wsnp/encrypted" is "payload_bytes"
+      plus 16 bytes for each chunk.
+
+   Wrong password:  A wrong password makes the first chunk fail; readers
+      SHOULD then say "wrong password" rather than "damaged file".
+
+
+
+Santos                    Expires 16 June 2027                 [Page 17]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+9.3.  Rules
+
+   *  Nothing about the page is readable in a protected file: title,
+      description, address, preview and file names are all inside the
+      encrypted content.  A reader can only say that the file is
+      protected until the password is given.
+
+   *  A forgotten password cannot be recovered.  Programs that protect
+      files MUST say so, and MUST NOT store the password.
+
+   *  A reader that does not support protection MUST say "this snapshot
+      is password-protected", never "broken file".
+
+   *  Readers SHOULD decrypt in memory and never write the open content
+      to disk unless the user asks for an unprotected copy.
+
+10.  Readers and Web Apps
+
+   A reader, whether a desktop program, an installable web app or a web
+   site, SHOULD:
+
+   *  read entries straight from the archive by its central directory,
+      without unzipping to disk;
+
+   *  serve each file with the "media_type" of the manifest;
+
+   *  show the page in a sandboxed frame without "allow-same-origin" (or
+      on an origin of its own), so a snapshot can never reach the reader
+      or other snapshots;
+
+   *  apply a Content Security Policy that keeps everything inside the
+      snapshot, for example (where "'self'" is wherever the reader
+      serves the snapshot's files from):
+
+      default-src 'self' data:; script-src 'self';
+      style-src 'self' 'unsafe-inline' data:
+
+      A valid ".wsnp" works under it with no violation.
+
+   An installable web app can register the file types in its web app
+   manifest [FILEHANDLING]:
+
+
+
+
+
+
+
+
+
+
+Santos                    Expires 16 June 2027                 [Page 18]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   "file_handlers": [{
+     "action": "/open",
+     "accept": {
+       "application/vnd.wsnp+zip": [".wsnp"],
+       "application/vnd.wsnp.x+zip": [".wsnpx"]
+     }
+   }]
+
+   (the second line for readers that support ".wsnpx").
+
+10.1.  Validation
+
+   A reader MUST check the following, and refuse the file if any check
+   fails (saying why):
+
+   1.  It is a ZIP, and its first entry is "mimetype", stored, with no
+       extra field.
+
+   2.  The media type is application/vnd.wsnp+zip (a ".wsnpx" is refused
+       as in Section 8 by readers that do not support it, and checked as
+       ".wsnpx" by those that do; anything else is not a WSNP file).
+
+   3.  If "encryption.json" is present: the protected layout of
+       Section 9, then, with the password, the decrypted file from step
+       1.
+
+   4.  "manifest.json" is present and valid JSON, "format" is "wsnp" and
+       the major version of "format_version" is one the reader knows.
+
+   5.  The required fields are present with the right types (Section 6),
+       and "source.url" is an address.
+
+   6.  Every entry name follows Section 5; no entry is compressed with
+       another method than stored or DEFLATE; no ZIP-level encryption;
+       the size limits of Section 2 are kept.
+
+   7.  Every entry (except "mimetype", "manifest.json" and, from 1.1,
+       "signature.json") is listed in "files", and every file listed is
+       present, with the same size, the same SHA-256 and a "media_type".
+
+   8.  The page ("pages[0].entry") and the "preview", when declared, are
+       present.
+
+
+
+
+
+
+
+
+
+Santos                    Expires 16 June 2027                 [Page 19]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   If "signature.json" is present (1.1), a reader that knows 1.1 MUST
+   also check it as Section 12 says, and a file whose signature does not
+   check is _not valid_. A file with no "signature.json" is valid: every
+   file written before 1.1 is such a file.  A reader that knows 1.1 MUST
+   tell its user that the file is unsigned and that its metadata is not
+   protected, and MUST NOT present it as signed or as coming from a
+   trusted signer.
+
+   A reader SHOULD also check that no page contains inline script or a
+   reference that would load from the network, and treat a file that
+   fails as unsafe to show with scripts.
+
+10.2.  Additional Checks for ".wsnpx"
+
+   For a ".wsnpx", step 4 expects "format" "wsnpx", step 8 checks every
+   page of "pages" and "app.entry", and a reader also checks that:
+
+   9.  "app" has a "name", a "version", a "description" and a
+       "permissions" list, and "app.origins" lists only "https://" (or
+       "http://localhost") origins, present only with "network".
+
+   10. Every script the pages load is a file of the archive listed in
+       "files"; no page loads a script from elsewhere, not even with
+       "network".
+
+11.  Versions
+
+   "format_version" is "major.minor".  A reader opens any file whose
+   major version it knows and ignores fields and entries it does not
+   know; a new minor version only adds.  A new major version may change
+   anything, and readers refuse majors they do not know.
+   "encryption_version" follows the same rule for Section 9.
+
+   Version 1.1 adds the signature of Section 12 and nothing else.
+   Possible additions in a later 1.x: several pages in ".wsnp", text
+   extracted for search.
+
+12.  Signing the Manifest (1.1)
+
+   The hashes of Section 6 protect the files, but a ".wsnp" is a ZIP:
+   anyone can unzip it, change the manifest (its title, the address the
+   page came from, the date) and zip it again, and nothing in the file
+   tells.  A signature does, because it can be made only by someone who
+   holds a key that is not in the file.  The design, the reasons and
+   what it does not cover are in [SIGNING-DESIGN].
+
+
+
+
+
+
+Santos                    Expires 16 June 2027                 [Page 20]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+12.1.  The File
+
+   "signature.json" is at the root, beside "manifest.json", and like
+   "manifest.json" it is _not listed in "files"_ (it signs the manifest
+   that would list it).  It is UTF-8 JSON:
+
+   =============== NOTE: '\' line wrapping per RFC 8792 ================
+
+   {
+     "signature_version": "1.0",
+     "algorithm": "Ed25519",
+     "public_key": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+     "signed": "manifest.json",
+     "manifest_sha256": "5d7ad4fd156257bf10d2772ee5a6c2f4\
+       1e7cb835e0732c3d3fc0f7e765db9c60",
+     "signature": "wVPgpLe7+q5VYI58HQ2USJbELBdfrPo1hkQzauk0lzTLLo5V\
+       0jL/2fumEDdo+rjgdFKAf6SM5Bei8Tx7VY33AA=="
+   }
+
+                        Figure 7: A "signature.json"
+
+   "signature_version"
+      "1.0".
+
+   "algorithm"
+      "Ed25519" [RFC8032] (the key is 32 bytes, the signature 64) or
+      "ECDSA-P256-SHA256" [FIPS186-5] (the key is the 65-byte
+      uncompressed point, the signature the 64 bytes r || s that Web
+      Crypto gives).
+
+   "public_key"
+      The writer's public key, raw, in base64 [RFC4648].
+
+   "signed"
+      Always "manifest.json".
+
+   "manifest_sha256"
+      The SHA-256 of the exact bytes of "manifest.json" that were
+      signed, in hex: a reader says "the manifest was edited" from this
+      before it checks the signature.
+
+   "signature"
+      The signature over the exact bytes of "manifest.json" as stored in
+      the archive (for ECDSA, over their SHA-256), in base64.
+
+   Because the manifest holds the SHA-256 of every other file, the
+   signature covers the whole archive.  The signature is made _after_
+   the manifest is final: any later change to the manifest's bytes, even
+
+
+
+Santos                    Expires 16 June 2027                 [Page 21]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   of spacing, breaks it.  In a protected file (Section 9)
+   "signature.json" is inside the encrypted content, part of the open
+   file.
+
+12.2.  The Signer
+
+   The signer is identified by the _fingerprint_: the SHA-256 of the raw
+   public key, in lowercase hex.  To show it to people, the first 128
+   bits, in groups of four hex digits, upper case: "5647-5AA7-5463-474C-
+   0285-DF5D-BF2B-CAB7".  A fingerprint says _which key_ signed, not who
+   the person is: a reader keeps the fingerprints its user has chosen to
+   trust (trust on first use) and tells a key it does not know from one
+   it does.
+
+   A writer SHOULD make its key with the private part not extractable
+   (Web Crypto "extractable: false") and keep it in its own storage, and
+   MUST NOT write the private key into any file.
+
+12.3.  Checking
+
+   A reader that knows 1.1:
+
+   1.  finds no "signature.json": the file is _unsigned_ (valid; the
+       metadata is not protected);
+
+   2.  cannot read it (not JSON, a field missing, a "signed" other than
+       "manifest.json", a key or a signature of the wrong size, bytes
+       that are not base64): _not valid_;
+
+   3.  does not know the "algorithm": _not valid_ (a reader cannot tell
+       a signature it cannot check from one that would fail);
+
+   4.  finds that the SHA-256 of "manifest.json" is not
+       "manifest_sha256": _not valid_, the manifest was edited after it
+       was signed;
+
+   5.  finds that the signature does not check with "public_key": _not
+       valid_;
+
+   6.  otherwise the file is _signed_ by that fingerprint, and the
+       manifest is what they signed.
+
+12.4.  Known Answer
+
+   An implementation can check itself against this: the Ed25519 key made
+   from the seed 00 01 02 ... 1f (32 bytes) signs the manifest bytes of
+   Figure 8 followed by a line feed (0a), and gives exactly the
+   "public_key", "manifest_sha256" and "signature" of Figure 7.
+
+
+
+Santos                    Expires 16 June 2027                 [Page 22]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   =============== NOTE: '\' line wrapping per RFC 8792 ================
+
+   {"format":"wsnp","format_version":"1.1","title":"Known answer"\
+   }
+
+            Figure 8: Signed Bytes, Without the Final Line Feed
+
+   The fingerprint of that key is:
+
+   56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c
+
+   (Ed25519 is deterministic: the same key and bytes always give the
+   same signature.)
+
+12.5.  Changing a Signed File
+
+   A signature holds for one exact "manifest.json".  A program that
+   writes a signed file again with another manifest (the "save"
+   permission of Section 8.4, or the conversion of Section 8.7) MUST NOT
+   keep the old "signature.json".  It either signs the new manifest with
+   its own key or writes the file unsigned, with "format_version" "1.0",
+   and it MUST tell the user that the original signature is not kept.
+
+13.  Security Considerations
+
+13.1.  Untrusted Content
+
+   A WSNP file received from someone else is untrusted input.  The
+   protections of this document are the path rules (Section 5), which
+   keep entry names inside the folder they are unzipped into; the
+   removal of the original page's scripts (Section 7); the sandbox and
+   Content Security Policy of Section 10; the validation of
+   Section 10.1; and, for ".wsnpx", scripts that stay off until the user
+   enables them (Section 8.3).
+
+   A ".wsnp" unzipped and opened in a browser is outside the reader's
+   sandbox and policy.  The size limits of Section 2 bound what an
+   archive can expand to, but that bound is still large, so
+   implementations need to read entries as streams where they can.
+
+13.2.  Integrity and Signatures
+
+   The hashes in the manifest detect changes to files only as long as
+   the manifest itself is not changed.  A signature protects against
+   editing, not against a dishonest writer: it says that a key with a
+   given fingerprint signed exactly this manifest, not who the person
+   is, nor that the page was true when it was captured.
+
+
+
+
+Santos                    Expires 16 June 2027                 [Page 23]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   Anyone can edit a file and sign it again with a key of their own; the
+   result verifies, with another fingerprint.  Anyone can also remove
+   "signature.json" and set "format_version" back to "1.0"; the result
+   is a valid unsigned file.  The format cannot prevent this while
+   unsigned files remain valid, which they do so that files written
+   before 1.1 still open.  Readers therefore show who signed a file, or
+   that it is unsigned (Section 10.1), and a user who expects a file
+   from a known signer needs to treat an unsigned copy as altered.  A
+   signature does not protect against software able to make the writer
+   sign arbitrary content, nor against a page faked before it was
+   captured.
+
+13.3.  Password Protection
+
+   The protection is only as strong as the password. "encryption.json"
+   and the size of the encrypted payload are readable without the
+   password.  The number of PBKDF2 iterations is read from the file, so
+   Section 9.2 bounds it on both sides: too few weakens the key, and too
+   many would make a reader spend a long time deriving it.
+
+13.4.  Privacy
+
+   A snapshot holds what was on screen, including anything personal the
+   page showed, and the manifest records the page's address, the capture
+   time and the size of the browser window.  The same writer key is in
+   every file it signs, so whoever holds several files can tell that
+   they came from one installation.
+
+14.  IANA Considerations
+
+   This document requests the registration of two media types in the
+   vendor tree, following [RFC6838].  Both use the "+zip" structured
+   syntax suffix [RFC6839].  Neither is registered yet.
+
+14.1.  application/vnd.wsnp+zip
+
+   Type name:  application
+   Subtype name:  vnd.wsnp+zip
+   Required parameters:  N/A
+   Optional parameters:  N/A
+   Encoding considerations:  binary
+   Security considerations:  see Section 13 of this document
+   Interoperability considerations:  see Sections 2 and 11 of this
+      document
+   Published specification:  this document
+   Applications that use this media type:  PageKeep (writer), WSNP
+      Viewer (reader)
+   Fragment identifier considerations:  N/A
+
+
+
+Santos                    Expires 16 June 2027                 [Page 24]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   Additional information:  Deprecated alias names for this type:  N/A
+                            Magic number(s):  50 4B 03 04 at offset 0,
+         "mimetype" at offset 30, "application/vnd.wsnp+zip" at offset
+         38
+                            File extension(s):  .wsnp
+                            Macintosh file type code(s):  N/A
+   Person and email address to contact for further information:
+      Anderson Santos <asantos35@gmail.com>
+   Intended usage:  COMMON
+   Restrictions on usage:  N/A
+   Author:  Anderson Santos
+   Change controller:  Anderson Santos
+
+14.2.  application/vnd.wsnp.x+zip
+
+   Type name:  application
+   Subtype name:  vnd.wsnp.x+zip
+   Required parameters:  N/A
+   Optional parameters:  N/A
+   Encoding considerations:  binary
+   Security considerations:  this type carries executable content; see
+      Sections 8 and 13 of this document
+   Interoperability considerations:  see Sections 8 and 11 of this
+      document
+   Published specification:  this document
+   Applications that use this media type:  none yet
+   Fragment identifier considerations:  N/A
+   Additional information:  Deprecated alias names for this type:  N/A
+                            Magic number(s):  50 4B 03 04 at offset 0,
+         "mimetype" at offset 30, "application/vnd.wsnp.x+zip" at offset
+         38
+                            File extension(s):  .wsnpx
+                            Macintosh file type code(s):  N/A
+   Person and email address to contact for further information:
+      Anderson Santos <asantos35@gmail.com>
+   Intended usage:  COMMON
+   Restrictions on usage:  N/A
+   Author:  Anderson Santos
+   Change controller:  Anderson Santos
+
+15.  References
+
+15.1.  Normative References
+
+   [CSP3]     W3C, "Content Security Policy Level 3",
+              <https://www.w3.org/TR/CSP3/>.
+
+
+
+
+
+Santos                    Expires 16 June 2027                 [Page 25]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   [FIPS180-4]
+              National Institute of Standards and Technology, "Secure
+              Hash Standard (SHS)", FIPS PUB 180-4, August 2015,
+              <https://doi.org/10.6028/NIST.FIPS.180-4>.
+
+   [FIPS186-5]
+              National Institute of Standards and Technology, "Digital
+              Signature Standard (DSS)", FIPS PUB 186-5, February 2023,
+              <https://doi.org/10.6028/NIST.FIPS.186-5>.
+
+   [HTML]     WHATWG, "HTML Living Standard",
+              <https://html.spec.whatwg.org/>.
+
+   [ISO8601]  International Organization for Standardization, "Date and
+              time - Representations for information interchange",
+              ISO 8601, 2019,
+              <https://www.iso.org/iso-8601-date-and-time-format.html>.
+
+   [RFC1951]  Deutsch, P., "DEFLATE Compressed Data Format Specification
+              version 1.3", RFC 1951, DOI 10.17487/RFC1951, May 1996,
+              <https://www.rfc-editor.org/info/rfc1951>.
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/info/rfc2119>.
+
+   [RFC4648]  Josefsson, S., "The Base16, Base32, and Base64 Data
+              Encodings", RFC 4648, DOI 10.17487/RFC4648, October 2006,
+              <https://www.rfc-editor.org/info/rfc4648>.
+
+   [RFC8018]  Moriarty, K., Ed., Kaliski, B., and A. Rusch, "PKCS #5:
+              Password-Based Cryptography Specification Version 2.1",
+              RFC 8018, DOI 10.17487/RFC8018, January 2017,
+              <https://www.rfc-editor.org/info/rfc8018>.
+
+   [RFC8032]  Josefsson, S. and I. Liusvaara, "Edwards-Curve Digital
+              Signature Algorithm (EdDSA)", RFC 8032,
+              DOI 10.17487/RFC8032, January 2017,
+              <https://www.rfc-editor.org/info/rfc8032>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017, <https://www.rfc-editor.org/info/rfc8174>.
+
+
+
+
+
+
+
+Santos                    Expires 16 June 2027                 [Page 26]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   [RFC8259]  Bray, T., Ed., "The JavaScript Object Notation (JSON) Data
+              Interchange Format", STD 90, RFC 8259,
+              DOI 10.17487/RFC8259, December 2017,
+              <https://www.rfc-editor.org/info/rfc8259>.
+
+   [SP800-38D]
+              National Institute of Standards and Technology,
+              "Recommendation for Block Cipher Modes of Operation:
+              Galois/Counter Mode (GCM) and GMAC", NIST SP 800-38D,
+              November 2007, <https://doi.org/10.6028/NIST.SP.800-38D>.
+
+   [UAX15]    Unicode Consortium, "Unicode Normalization Forms", Unicode
+              Standard Annex #15,
+              <https://www.unicode.org/reports/tr15/>.
+
+   [WEBCRYPTO]
+              W3C, "Web Cryptography API",
+              <https://www.w3.org/TR/WebCryptoAPI/>.
+
+   [ZIP]      PKWARE Inc., "APPNOTE.TXT - .ZIP File Format
+              Specification",
+              <https://pkware.cachefly.net/webdocs/casestudies/
+              APPNOTE.TXT>.
+
+15.2.  Informative References
+
+   [COMPRESSION]
+              WHATWG, "Compression Standard",
+              <https://compression.spec.whatwg.org/>.
+
+   [EPUB]     W3C, "EPUB 3.3", <https://www.w3.org/TR/epub-33/>.
+
+   [FILEAPI]  W3C, "File API", <https://www.w3.org/TR/FileAPI/>.
+
+   [FILEHANDLING]
+              WICG, "Manifest Incubations",
+              <https://wicg.github.io/manifest-incubations/>.
+
+   [ODF]      OASIS, "Open Document Format for Office Applications
+              (OpenDocument) Version 1.3",
+              <https://docs.oasis-open.org/office/OpenDocument/v1.3/>.
+
+   [OWASP]    OWASP, "Password Storage Cheat Sheet",
+              <https://cheatsheetseries.owasp.org/cheatsheets/
+              Password_Storage_Cheat_Sheet.html>.
+
+
+
+
+
+
+Santos                    Expires 16 June 2027                 [Page 27]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   [RFC6838]  Freed, N., Klensin, J., and T. Hansen, "Media Type
+              Specifications and Registration Procedures", BCP 13,
+              RFC 6838, DOI 10.17487/RFC6838, January 2013,
+              <https://www.rfc-editor.org/info/rfc6838>.
+
+   [RFC6839]  Hansen, T. and A. Melnikov, "Additional Media Type
+              Structured Syntax Suffixes", RFC 6839,
+              DOI 10.17487/RFC6839, January 2013,
+              <https://www.rfc-editor.org/info/rfc6839>.
+
+   [RFC7942]  Sheffer, Y. and A. Farrel, "Improving Awareness of Running
+              Code: The Implementation Status Section", BCP 205,
+              RFC 7942, DOI 10.17487/RFC7942, July 2016,
+              <https://www.rfc-editor.org/info/rfc7942>.
+
+   [RFC9110]  Fielding, R., Ed., Nottingham, M., Ed., and J. Reschke,
+              Ed., "HTTP Semantics", STD 97, RFC 9110,
+              DOI 10.17487/RFC9110, June 2022,
+              <https://www.rfc-editor.org/info/rfc9110>.
+
+   [SIGNING-DESIGN]
+              Santos, A., "Protecting the metadata: a signed manifest",
+              2026, <https://github.com/asantos43/wsnp-format/blob/main/
+              MANIFEST-SIGNING.md>.
+
+   [WASM]     W3C, "WebAssembly Core Specification",
+              <https://www.w3.org/TR/wasm-core/>.
+
+Appendix A.  Implementation Status
+
+   This section is to be removed before publishing as an RFC.
+
+   This section follows the practice of [RFC7942].
+
+   *  PageKeep, a browser extension (https://github.com/asantos43/
+      webpage-snapshot), writes ".wsnp" files: popup, "Save as",
+      ".wsnp".  It writes only open ".wsnp" files, not ".wsnpx" or
+      protected ones.
+
+   *  WSNP Viewer, a desktop application (https://github.com/asantos43/
+      wsnp-viewer), reads them, and saves and opens protected ones.
+
+   *  Reference tools are in the "tests" folder of the PageKeep
+      repository: "wsnp-check.mjs" validates a file against this
+      document, and "wsnp-crypt.mjs" implements password protection.
+      Both are plain Node.js modules with no dependency, for readers to
+      reuse.  The validator checks ".wsnp" files; the ".wsnpx" checks
+      come with the first reader that supports them.
+
+
+
+Santos                    Expires 16 June 2027                 [Page 28]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   *  The size limits of Section 2, the maximum number of iterations and
+      the check of "payload_bytes" before allocation (Section 9.2) are
+      newer than these implementations, which do not all enforce them
+      yet.
+
+Author's Address
+
+   Anderson Santos
+   Email: asantos35@gmail.com
+   URI:   https://github.com/asantos43/wsnp-format
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Santos                    Expires 16 June 2027                 [Page 29]
