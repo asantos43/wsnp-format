@@ -1,21 +1,37 @@
 # WSNP — Web SNaPshot file format
 
-The description of the `.wsnp` format: one web page, with every file it needs, kept in a single ZIP
-to be read offline. The `.wsnpx` sibling carries the scripts of an application.
+The description of the WSNP format. A `.wsnp` is the photo of one web page: the page as it was on
+screen, with every file it needs, in a single ZIP to be read offline. It never changes, and a reader
+runs no script of the file. The `.wsnpx` sibling is the living copy: it keeps what its user changed
+(form fields, highlights, notes) apart from the untouched original, and may carry an application that
+runs only with the user's permission.
+
+The current revision of the draft is **-01**. The programs listed below were written against -00; the
+draft's "Implementation Status" appendix says what each one does.
 
 | File | What it is |
 | --- | --- |
-| [`draft-santos-wsnp-format-00.txt`](draft-santos-wsnp-format-00.txt) | The format, versions 1.0 and 1.1, as an IETF Internet-Draft: container, manifest, paths, scripts, password protection, `.wsnpx`, validation checklist, signed manifest, security and IANA considerations |
-| [`draft-santos-wsnp-format-00.xml`](draft-santos-wsnp-format-00.xml) | The source of the draft (RFCXML v3), the source of truth for the format |
+| [`draft-santos-wsnp-format-01.md`](draft-santos-wsnp-format-01.md) | The format as an IETF Internet-Draft, in Markdown, to read on the web. Made from the `.xml` by `tools/xml2md.py` |
+| [`draft-santos-wsnp-format-01.txt`](draft-santos-wsnp-format-01.txt) | The same, as the Internet-Draft text. Made from the `.xml` by xml2rfc |
+| [`draft-santos-wsnp-format-01.xml`](draft-santos-wsnp-format-01.xml) | The source of the draft (RFCXML v3), **the source of truth** for the format |
+| [`draft-santos-wsnp-format-00.txt`](draft-santos-wsnp-format-00.txt), [`.xml`](draft-santos-wsnp-format-00.xml) | The previous revision, kept as published. "Changes from -00" in -01 lists the differences |
+| [`tools/xml2md.py`](tools/xml2md.py) | Converts the draft's XML to Markdown |
 | [`FORMAT.md`](FORMAT.md) | Pointer to the draft, with its section numbers |
 | [`MANIFEST-SIGNING.md`](MANIFEST-SIGNING.md) | Why and how the manifest is signed, and who controls the keys (the decision record behind section 12) |
 
-After editing the `.xml`, regenerate the `.txt` with [xml2rfc](https://pypi.org/project/xml2rfc/):
+## Changing the draft
+
+Edit only the `.xml`, then regenerate the `.txt` and the `.md` and commit all three. Both need
+[xml2rfc](https://pypi.org/project/xml2rfc/); the converter needs nothing else beyond Python 3.
 
 ```sh
 pip install xml2rfc
-xml2rfc --text draft-santos-wsnp-format-00.xml
+xml2rfc --text draft-santos-wsnp-format-01.xml
+python3 tools/xml2md.py draft-santos-wsnp-format-01.xml
 ```
+
+If `xml2rfc` is not on the `PATH` (a virtual environment that is not activated), give it to the
+converter in `XML2RFC`, for instance `XML2RFC=.venv/bin/xml2rfc python3 tools/xml2md.py ...`.
 
 ## Who uses it
 
