@@ -16,7 +16,8 @@ recorded HTML of each navigation bar, or null), `jump` (null, or `{ "html" }`: t
 page" window), `states` (null, or for each page, for each control,
 `[class, class of its parent, disabled, "aria-disabled", [classes of the elements inside it]]`),
 `pictureStep` (-1, 0 or 1: what a click on the picture does) and `modes` (null, or for each view mode
-a `[class, style]` for each element it changes).
+a `[class, style]` for each element it changes). It may also have `direction`, the reading direction:
+`"ltr"` (the default) or `"rtl"`. It is OPTIONAL; any other value, or none, is `"ltr"`.
 
 Marks: `data-snap-sequence` (the picture); `data-snap-seq-page` n, from 1 (a link to page n), with
 `data-snap-seq-step` `1` or `-1` when it means next or previous; `data-snap-seq-current` (the page
@@ -31,6 +32,15 @@ be saved), removes its `srcset`, puts in the page's bars and control states, and
 and the list. Links, the list, the window, the picture (when `pictureStep` is not 0) and the left and
 right arrow keys (outside form fields) change the page. Without recorded `jump`, the window is a
 plain one with a number field.
+
+The arrow keys follow `direction`. With `"ltr"`, ArrowRight goes to the next page and ArrowLeft to
+the previous one. With `"rtl"` they swap: ArrowLeft goes to the next page and ArrowRight to the
+previous one. Nothing else changes: the step controls (`data-snap-seq-step`), `pictureStep` and the
+page numbering already carry the site's own meaning (page n+1 is always the next one in reading
+order).
+
+`direction` was added after the first version of this behaviour. Files without it are not affected,
+and a reader written before it ignores it and keeps ArrowRight as next.
 
 ## Example
 
