@@ -18,7 +18,7 @@ subsections that revision -00 had, keep their numbers in -01; what is new has nu
 | 4 | Layout |
 | 5 | Paths |
 | 6 | The manifest |
-| 7 | The page (7.1 scripts of the file and standard behaviours) |
+| 7 | The page (7.1 scripts of the file and standard behaviours, 7.2 the set of standard behaviours and how it is extended) |
 | 8 | Profiles: `.wsnp` and `.wsnpx` |
 | 8.1 | Layout and manifest of a `.wsnpx` |
 | 8.2 | Scripts (8.2.1 what may be executed) |
@@ -34,7 +34,7 @@ subsections that revision -00 had, keep their numbers in -01; what is new has nu
 | 11 | Versions |
 | 12 | Signing the manifest (1.1) |
 | 13 | Security considerations |
-| 14 | IANA considerations |
+| 14 | IANA considerations (14.3 registry of standard behaviours) |
 | 15 | References |
 | Appendix A | Standard behaviours: markup contract |
 | Appendix B | Changes from -00 |

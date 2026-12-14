@@ -48,6 +48,7 @@ This document is subject to BCP 78 and the IETF Trust's Legal Provisions Relatin
   - [6.3. Example](#manifest-example)
 - [7. The Page](#page)
   - [7.1. Scripts of the File and Standard Behaviours](#file-scripts)
+  - [7.2. Standard Behaviours](#behaviour-set)
 - [8. Profiles: ".wsnp" and ".wsnpx"](#profiles)
   - [8.1. Layout and Manifest of a ".wsnpx"](#x-layout)
   - [8.2. Scripts](#x-scripts)
@@ -92,6 +93,7 @@ This document is subject to BCP 78 and the IETF Trust's Legal Provisions Relatin
 - [14. IANA Considerations](#iana)
   - [14.1. application/vnd.wsnp+zip](#iana-wsnp)
   - [14.2. application/vnd.wsnp.x+zip](#iana-wsnpx)
+  - [14.3. WSNP Standard Behaviours Registry](#iana-behaviours)
 - [15. References](#section-15)
   - [15.1. Normative References](#section-15.1)
   - [15.2. Informative References](#section-15.2)
@@ -180,7 +182,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 - **Standard behaviours:**
 
-  what a reader's own scripts do for the elements of a page (tabs, carousels and so on), found from the page's markup ([Appendix A](#behaviours)).
+  what a reader's own scripts do for the elements of a page (tabs, carousels and so on), found from the page's markup; a set that can be extended ([Section 7.2](#behaviour-set)).
 
 <a id="container"></a>
 
@@ -332,6 +334,10 @@ References inside the page and its stylesheets are relative too: "index.html" re
 
   OPTIONAL. "\_wsnp/preview.jpg" when there is one.
 
+- **"behaviors": array of strings**
+
+  OPTIONAL. The registered names of the standard behaviours the pages use ([Section 7.2](#behaviour-set)). It grants nothing, and a reader MUST NOT refuse a file because of it: a value that is not an array, and an item that is not a registered name, are ignored.
+
 - **"viewport": object { width, height, device\_pixel\_ratio }**
 
   REQUIRED, with "width" and "height" (REQUIRED) and "device\_pixel\_ratio" (OPTIONAL), all numbers. The browser window's size in CSS pixels, and its pixel ratio, at capture time.
@@ -461,13 +467,37 @@ The scripts in "\_wsnp/" are there for one use: a person who unzips the file and
 
 - A reader MUST NOT run any script that a ".wsnp" carries, whatever its path, the element that refers to it or its media type, in the page, in its frames or in a picture that is a document (SVG).
 
-- A reader SHOULD give the page its behaviour with its own implementation of the standard behaviours of [Appendix A](#behaviours). It runs it in every document (the page, or a frame saved inline) that has a "script" element whose "src" leads to a file under "\_wsnp/", and in no other. It can do so by answering the request for that script with its own code, or by adding its own script and blocking the file's.
+- A reader SHOULD give the page its behaviour with its own implementation of the standard behaviours ([Section 7.2](#behaviour-set)). It runs it in every document (the page, or a frame saved inline) that has a "script" element whose "src" leads to a file under "\_wsnp/", and in no other. It can do so by answering the request for that script with its own code, or by adding its own script and blocking the file's.
 
 - The implementation is part of the reader, so it needs no permission from the user. It works from the markup of the page and from the recorded data in it, never uses the network, and treats recorded content as data: nothing in a recorded fragment is run.
 
-- A writer that relies on a standard behaviour MUST mark the page as [Appendix A](#behaviours) describes, and MUST load a script of "\_wsnp/" in that document.
+- A writer that relies on a standard behaviour MUST mark the page as the markup contract of that behaviour describes, and MUST load a script of "\_wsnp/" in that document.
 
 The files under "\_wsnp/" are listed in "files" and checked like any other. These rules also apply to the pages of a ".wsnpx"; what differs there is its application, which has its own folder and its own rules ([Section 8.2](#x-scripts)).
+
+<a id="behaviour-set"></a>
+
+### 7.2. Standard Behaviours
+
+A standard behaviour is one that this document ([Appendix A](#behaviours)) or the registry of [Section 14.3](#iana-behaviours) defines. It has a stable name, a markup contract (the markup and recorded data it works from) and a description of what it does, and it is implemented by the reader. Script that a file carries is never a standard behaviour, whatever it is called or declares, and nothing a file says can add one.
+
+The set can be extended, by a later revision of this document or by a registration. A new behaviour MUST:
+
+- work from the page's markup and recorded data only;
+
+- treat recorded content as data: nothing in it is run;
+
+- use no network and no storage, and need no permission;
+
+- change nothing in the file, signed or not: it changes only what is shown;
+
+- leave the page readable where it is not available;
+
+- not change what another standard behaviour does.
+
+Adding a behaviour only adds. It needs no new "format\_version", neither major nor minor ([Section 11](#versions)): a writer gives a file that uses it the version the file would have without it, and files made before stay as they are. A reader MUST ignore markup, recorded data and names of behaviours it does not know. It MUST NOT run a script of the file in their place, and MAY tell the user that some behaviour of the page is not available.
+
+The manifest member "behaviors" ([Section 6.1](#manifest-fields)) is OPTIONAL. It lists the registered names of the behaviours the pages use, so a reader can tell what it lacks. A reader MUST NOT depend on it: a file may have none, as no file written before this revision has it, and what a reader runs is decided as [Section 7.1](#file-scripts) says. Listing a name grants nothing, and a name that is not registered is ignored.
 
 <a id="profiles"></a>
 
@@ -1207,7 +1237,7 @@ The state is checked apart ([Section 8.8.6](#state-validation)) and never makes 
 
 "format\_version" is "major.minor". A reader opens any file whose major version it knows and ignores fields and entries it does not know; a new minor version only adds. A new major version may change anything, and readers refuse majors they do not know. "encryption\_version" follows the same rule for [Section 9](#password), and "state\_version" for [Section 8.8](#state).
 
-Version 1.1 adds the signature of [Section 12](#signing) and nothing else. Version 1.2 is the manifest of a ".wsnpx" as this document defines it ([Section 8](#profiles)). A ".wsnp" stays at 1.0 or 1.1, and every ".wsnp" file that was valid before is still valid. Possible additions in a later 1.x: several pages in ".wsnp", text extracted for search, workers for applications.
+Version 1.1 adds the signature of [Section 12](#signing) and nothing else. Version 1.2 is the manifest of a ".wsnpx" as this document defines it ([Section 8](#profiles)). A ".wsnp" stays at 1.0 or 1.1, and every ".wsnp" file that was valid before is still valid. A new standard behaviour ([Section 7.2](#behaviour-set)) and the optional member "behaviors" need no new version, since a reader ignores what it does not know. Possible additions in a later 1.x: several pages in ".wsnp", text extracted for search, workers for applications.
 
 <a id="signing"></a>
 
@@ -1379,7 +1409,7 @@ Stored data is tied to a signing key or to one file ([Section 8.9](#stored-data)
 
 ## 14. IANA Considerations
 
-This document requests the registration of two media types in the vendor tree, following [\[RFC6838\]](#ref-RFC6838). Both use the "+zip" structured syntax suffix [\[RFC6839\]](#ref-RFC6839). Neither is registered yet.
+This document requests the registration of two media types in the vendor tree, following [\[RFC6838\]](#ref-RFC6838). Both use the "+zip" structured syntax suffix [\[RFC6839\]](#ref-RFC6839). Neither is registered yet. It also requests a new registry ([Section 14.3](#iana-behaviours)).
 
 <a id="iana-wsnp"></a>
 
@@ -1545,6 +1575,32 @@ This document requests the registration of two media types in the vendor tree, f
 
   Anderson Santos
 
+<a id="iana-behaviours"></a>
+
+### 14.3. WSNP Standard Behaviours Registry
+
+IANA is requested to create a registry named "WSNP Standard Behaviours". Each entry has a name, a description and a reference to the specification that defines the behaviour. A name is made of lowercase ASCII letters, digits and hyphens, starts with a letter and has at most 64 characters; once registered, it is not given another meaning.
+
+The registration policy is Specification Required [\[RFC8126\]](#ref-RFC8126). The designated expert checks that the specification gives the markup contract and says what the behaviour does, and that the behaviour meets the requirements of [Section 7.2](#behaviour-set). [Table 7](#ex-table-behaviours) gives the initial contents.
+
+<a id="ex-table-behaviours"></a>
+
+| Name | Description | Reference |
+| --- | --- | --- |
+| tabs | tabs and their panels | [Appendix A.1](#b-tabs) |
+| disclosure | parts that open and close, and links to a fragment | [Appendix A.2](#b-disclosure) |
+| toggles | Bootstrap dropdowns, collapses and tabs | [Appendix A.3](#b-toggles) |
+| modal | modal windows | [Appendix A.4](#b-modal) |
+| choices | questions that change the page | [Appendix A.5](#b-choices) |
+| pager | carousels with one item in the page | [Appendix A.6](#b-pager) |
+| slider | sliding carousels | [Appendix A.7](#b-slider) |
+| sequence | picture sequences | [Appendix A.8](#b-sequence) |
+| lightbox | lightbox galleries | [Appendix A.9](#b-other) |
+| editors | code editors: copying and word wrap | [Appendix A.9](#b-other) |
+| splitter | split views | [Appendix A.9](#b-other) |
+
+*Table 7: Initial Contents of the Registry*
+
 <a id="section-15"></a>
 
 ## 15. References
@@ -1574,6 +1630,8 @@ This document requests the registration of two media types in the vendor tree, f
 - <a id="ref-RFC8018"></a> **\[RFC8018\]** Moriarty, K., Ed., Kaliski, B., and A. Rusch, "PKCS #5: Password-Based Cryptography Specification Version 2.1", RFC 8018, DOI 10.17487/RFC8018, January 2017, <https://www.rfc-editor.org/info/rfc8018>.
 
 - <a id="ref-RFC8032"></a> **\[RFC8032\]** Josefsson, S. and I. Liusvaara, "Edwards-Curve Digital Signature Algorithm (EdDSA)", RFC 8032, DOI 10.17487/RFC8032, January 2017, <https://www.rfc-editor.org/info/rfc8032>.
+
+- <a id="ref-RFC8126"></a> **\[RFC8126\]** Cotton, M., Leiba, B., and T. Narten, "Guidelines for Writing an IANA Considerations Section in RFCs", BCP 26, RFC 8126, DOI 10.17487/RFC8126, June 2017, <https://www.rfc-editor.org/info/rfc8126>.
 
 - <a id="ref-RFC8174"></a> **\[RFC8174\]** Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174, May 2017, <https://www.rfc-editor.org/info/rfc8174>.
 
@@ -1623,7 +1681,7 @@ This document requests the registration of two media types in the vendor tree, f
 
 ## Appendix A. Standard Behaviours: Markup Contract
 
-This appendix is normative. It gives the markup from which a reader's own scripts restore the behaviour of a saved page ([Section 7.1](#file-scripts)). A reader SHOULD provide all of these behaviours; for each one it provides, it follows what is written here. The source of the contract is the offline library of PageKeep [\[PAGEKEEP\]](#ref-PAGEKEEP).
+This appendix is normative. It gives the markup from which a reader's own scripts restore the behaviour of a saved page ([Section 7.1](#file-scripts)). A reader SHOULD provide all of these behaviours; for each one it provides, it follows what is written here. The source of the contract is the offline library of PageKeep [\[PAGEKEEP\]](#ref-PAGEKEEP). These are the first standard behaviours, each with the name that [Table 7](#ex-table-behaviours) gives it; others can be added ([Section 7.2](#behaviour-set)).
 
 - A behaviour acts only on the markup named here, in the document that holds it.
 
@@ -1783,6 +1841,8 @@ Showing a page changes the picture's "src" (none, and "data-snap-missing" set, w
 
 - A reader no longer runs any script of a ".wsnp"; it runs its own implementation of the standard behaviours, whose markup contract is now part of this document ([Section 7.1](#file-scripts), [Appendix A](#behaviours)). Files are unchanged. What a file loses in a reader is only behaviour that its own scripts had and that [Appendix A](#behaviours) does not describe.
 
+- The standard behaviours are a set that can be extended, by later revisions or through an IANA registry that gives each a name; the manifest has a new OPTIONAL member, "behaviors" ([Section 7.2](#behaviour-set), [Section 14.3](#iana-behaviours)).
+
 - A ".wsnpx" is redefined (no program implemented the earlier definition): three layers, with a state kept apart from the original ([Section 8.8](#state)); the application is optional, and so are "created", "source", "viewport" and "failed"; a filled-in ".wsnp" keeps its manifest and signature ([Section 8.7](#x-conversion)).
 
 - "app" has an "id"; "permissions" are objects with "required", "reason" and, for "network", "origins", which replace "app.origins"; "own\_fields" is new ([Section 8.1](#x-layout)).
@@ -1809,7 +1869,7 @@ This section is to be removed before publishing as an RFC.
 
 This section follows the practice of [\[RFC7942\]](#ref-RFC7942).
 
-- PageKeep, a browser extension (https://github.com/asantos43/webpage-snapshot), writes ".wsnp" files: popup, "Save as", ".wsnp". It writes only open ".wsnp" files, not ".wsnpx" or protected ones. Its offline library is the source of [Appendix A](#behaviours).
+- PageKeep, a browser extension (https://github.com/asantos43/webpage-snapshot), writes ".wsnp" files: popup, "Save as", ".wsnp". It writes only open ".wsnp" files, not ".wsnpx" or protected ones, and does not write "behaviors". Its offline library is the source of [Appendix A](#behaviours).
 
 - WSNP Viewer, a desktop application (https://github.com/asantos43/wsnp-viewer), reads ".wsnp" files, and saves and opens protected ones. It was written against revision -00 and does not yet meet every requirement of this one.
 

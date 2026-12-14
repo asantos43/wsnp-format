@@ -79,7 +79,7 @@
       <dt>Original:</dt><dd>what a file held when it was made: its pages and their files, described by the manifest.</dd>
       <dt>State:</dt><dd>what was changed afterwards, in a ".wsnpx" (<xref target="state"/>).</dd>
       <dt>Application:</dt><dd>the scripts a ".wsnpx" carries, with what describes them (<xref target="x-layout"/>).</dd>
-      <dt>Standard behaviours:</dt><dd>what a reader's own scripts do for the elements of a page (tabs, carousels and so on), found from the page's markup (<xref target="behaviours"/>).</dd>
+      <dt>Standard behaviours:</dt><dd>what a reader's own scripts do for the elements of a page (tabs, carousels and so on), found from the page's markup; a set that can be extended (<xref target="behaviour-set"/>).</dd>
     </dl>
   </section>
 </section>
@@ -198,6 +198,8 @@ _wsnp/            the format's own files:
       <dd><bcp14>REQUIRED</bcp14>. The pages of the file: [{ entry, title, description, source }], where "entry" is <bcp14>REQUIRED</bcp14> and the others are <bcp14>OPTIONAL</bcp14>; a ".wsnp" holds exactly one, whose "entry" is "index.html".</dd>
       <dt>"preview": string</dt>
       <dd><bcp14>OPTIONAL</bcp14>. "_wsnp/preview.jpg" when there is one.</dd>
+      <dt>"behaviors": array of strings</dt>
+      <dd><bcp14>OPTIONAL</bcp14>. The registered names of the standard behaviours the pages use (<xref target="behaviour-set"/>). It grants nothing, and a reader <bcp14>MUST NOT</bcp14> refuse a file because of it: a value that is not an array, and an item that is not a registered name, are ignored.</dd>
       <dt>"viewport": object { width, height, device_pixel_ratio }</dt>
       <dd><bcp14>REQUIRED</bcp14>, with "width" and "height" (<bcp14>REQUIRED</bcp14>) and "device_pixel_ratio" (<bcp14>OPTIONAL</bcp14>), all numbers. The browser window's size in CSS pixels, and its pixel ratio, at capture time.</dd>
       <dt>"capture": object</dt>
@@ -302,11 +304,27 @@ _wsnp/            the format's own files:
     <t>The scripts in "_wsnp/" are there for one use: a person who unzips the file and opens "index.html" in a browser gets a page whose tabs and carousels work. A reader cannot tell whether such a file holds what an honest writer put there or any other program, so it does not run it:</t>
     <ul spacing="normal">
       <li>A reader <bcp14>MUST NOT</bcp14> run any script that a ".wsnp" carries, whatever its path, the element that refers to it or its media type, in the page, in its frames or in a picture that is a document (SVG).</li>
-      <li>A reader <bcp14>SHOULD</bcp14> give the page its behaviour with its own implementation of the standard behaviours of <xref target="behaviours"/>. It runs it in every document (the page, or a frame saved inline) that has a "script" element whose "src" leads to a file under "_wsnp/", and in no other. It can do so by answering the request for that script with its own code, or by adding its own script and blocking the file's.</li>
+      <li>A reader <bcp14>SHOULD</bcp14> give the page its behaviour with its own implementation of the standard behaviours (<xref target="behaviour-set"/>). It runs it in every document (the page, or a frame saved inline) that has a "script" element whose "src" leads to a file under "_wsnp/", and in no other. It can do so by answering the request for that script with its own code, or by adding its own script and blocking the file's.</li>
       <li>The implementation is part of the reader, so it needs no permission from the user. It works from the markup of the page and from the recorded data in it, never uses the network, and treats recorded content as data: nothing in a recorded fragment is run.</li>
-      <li>A writer that relies on a standard behaviour <bcp14>MUST</bcp14> mark the page as <xref target="behaviours"/> describes, and <bcp14>MUST</bcp14> load a script of "_wsnp/" in that document.</li>
+      <li>A writer that relies on a standard behaviour <bcp14>MUST</bcp14> mark the page as the markup contract of that behaviour describes, and <bcp14>MUST</bcp14> load a script of "_wsnp/" in that document.</li>
     </ul>
     <t>The files under "_wsnp/" are listed in "files" and checked like any other. These rules also apply to the pages of a ".wsnpx"; what differs there is its application, which has its own folder and its own rules (<xref target="x-scripts"/>).</t>
+  </section>
+
+  <section anchor="behaviour-set">
+    <name>Standard Behaviours</name>
+    <t>A standard behaviour is one that this document (<xref target="behaviours"/>) or the registry of <xref target="iana-behaviours"/> defines. It has a stable name, a markup contract (the markup and recorded data it works from) and a description of what it does, and it is implemented by the reader. Script that a file carries is never a standard behaviour, whatever it is called or declares, and nothing a file says can add one.</t>
+    <t>The set can be extended, by a later revision of this document or by a registration. A new behaviour <bcp14>MUST</bcp14>:</t>
+    <ul spacing="normal">
+      <li>work from the page's markup and recorded data only;</li>
+      <li>treat recorded content as data: nothing in it is run;</li>
+      <li>use no network and no storage, and need no permission;</li>
+      <li>change nothing in the file, signed or not: it changes only what is shown;</li>
+      <li>leave the page readable where it is not available;</li>
+      <li>not change what another standard behaviour does.</li>
+    </ul>
+    <t>Adding a behaviour only adds. It needs no new "format_version", neither major nor minor (<xref target="versions"/>): a writer gives a file that uses it the version the file would have without it, and files made before stay as they are. A reader <bcp14>MUST</bcp14> ignore markup, recorded data and names of behaviours it does not know. It <bcp14>MUST NOT</bcp14> run a script of the file in their place, and <bcp14>MAY</bcp14> tell the user that some behaviour of the page is not available.</t>
+    <t>The manifest member "behaviors" (<xref target="manifest-fields"/>) is <bcp14>OPTIONAL</bcp14>. It lists the registered names of the behaviours the pages use, so a reader can tell what it lacks. A reader <bcp14>MUST NOT</bcp14> depend on it: a file may have none, as no file written before this revision has it, and what a reader runs is decided as <xref target="file-scripts"/> says. Listing a name grants nothing, and a name that is not registered is ignored.</t>
   </section>
 </section>
 
@@ -860,7 +878,7 @@ style-src 'self' 'unsafe-inline' data:
 <section anchor="versions">
   <name>Versions</name>
   <t>"format_version" is "major.minor". A reader opens any file whose major version it knows and ignores fields and entries it does not know; a new minor version only adds. A new major version may change anything, and readers refuse majors they do not know. "encryption_version" follows the same rule for <xref target="password"/>, and "state_version" for <xref target="state"/>.</t>
-  <t>Version 1.1 adds the signature of <xref target="signing"/> and nothing else. Version 1.2 is the manifest of a ".wsnpx" as this document defines it (<xref target="profiles"/>). A ".wsnp" stays at 1.0 or 1.1, and every ".wsnp" file that was valid before is still valid. Possible additions in a later 1.x: several pages in ".wsnp", text extracted for search, workers for applications.</t>
+  <t>Version 1.1 adds the signature of <xref target="signing"/> and nothing else. Version 1.2 is the manifest of a ".wsnpx" as this document defines it (<xref target="profiles"/>). A ".wsnp" stays at 1.0 or 1.1, and every ".wsnp" file that was valid before is still valid. A new standard behaviour (<xref target="behaviour-set"/>) and the optional member "behaviors" need no new version, since a reader ignores what it does not know. Possible additions in a later 1.x: several pages in ".wsnp", text extracted for search, workers for applications.</t>
 </section>
 
 <section anchor="signing">
@@ -990,7 +1008,7 @@ style-src 'self' 'unsafe-inline' data:
 
 <section anchor="iana">
   <name>IANA Considerations</name>
-  <t>This document requests the registration of two media types in the vendor tree, following <xref target="RFC6838"/>. Both use the "+zip" structured syntax suffix <xref target="RFC6839"/>. Neither is registered yet.</t>
+  <t>This document requests the registration of two media types in the vendor tree, following <xref target="RFC6838"/>. Both use the "+zip" structured syntax suffix <xref target="RFC6839"/>. Neither is registered yet. It also requests a new registry (<xref target="iana-behaviours"/>).</t>
 
   <section anchor="iana-wsnp">
     <name>application/vnd.wsnp+zip</name>
@@ -1051,6 +1069,31 @@ style-src 'self' 'unsafe-inline' data:
       <dt>Change controller:</dt><dd>Anderson Santos</dd>
     </dl>
   </section>
+
+  <section anchor="iana-behaviours">
+    <name>WSNP Standard Behaviours Registry</name>
+    <t>IANA is requested to create a registry named "WSNP Standard Behaviours". Each entry has a name, a description and a reference to the specification that defines the behaviour. A name is made of lowercase ASCII letters, digits and hyphens, starts with a letter and has at most 64 characters; once registered, it is not given another meaning.</t>
+    <t>The registration policy is Specification Required <xref target="RFC8126"/>. The designated expert checks that the specification gives the markup contract and says what the behaviour does, and that the behaviour meets the requirements of <xref target="behaviour-set"/>. <xref target="ex-table-behaviours"/> gives the initial contents.</t>
+    <table anchor="ex-table-behaviours">
+      <name>Initial Contents of the Registry</name>
+      <thead>
+        <tr><th>Name</th><th>Description</th><th>Reference</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>tabs</td><td>tabs and their panels</td><td><xref target="b-tabs"/></td></tr>
+        <tr><td>disclosure</td><td>parts that open and close, and links to a fragment</td><td><xref target="b-disclosure"/></td></tr>
+        <tr><td>toggles</td><td>Bootstrap dropdowns, collapses and tabs</td><td><xref target="b-toggles"/></td></tr>
+        <tr><td>modal</td><td>modal windows</td><td><xref target="b-modal"/></td></tr>
+        <tr><td>choices</td><td>questions that change the page</td><td><xref target="b-choices"/></td></tr>
+        <tr><td>pager</td><td>carousels with one item in the page</td><td><xref target="b-pager"/></td></tr>
+        <tr><td>slider</td><td>sliding carousels</td><td><xref target="b-slider"/></td></tr>
+        <tr><td>sequence</td><td>picture sequences</td><td><xref target="b-sequence"/></td></tr>
+        <tr><td>lightbox</td><td>lightbox galleries</td><td><xref target="b-other"/></td></tr>
+        <tr><td>editors</td><td>code editors: copying and word wrap</td><td><xref target="b-other"/></td></tr>
+        <tr><td>splitter</td><td>split views</td><td><xref target="b-other"/></td></tr>
+      </tbody>
+    </table>
+  </section>
 </section>
 
 </middle>
@@ -1067,6 +1110,7 @@ style-src 'self' 'unsafe-inline' data:
     <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.4648.xml"/>
     <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8018.xml"/>
     <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8032.xml"/>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8126.xml"/>
     <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8174.xml"/>
     <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8259.xml"/>
 
@@ -1229,7 +1273,7 @@ style-src 'self' 'unsafe-inline' data:
 
 <section anchor="behaviours">
   <name>Standard Behaviours: Markup Contract</name>
-  <t>This appendix is normative. It gives the markup from which a reader's own scripts restore the behaviour of a saved page (<xref target="file-scripts"/>). A reader <bcp14>SHOULD</bcp14> provide all of these behaviours; for each one it provides, it follows what is written here. The source of the contract is the offline library of PageKeep <xref target="PAGEKEEP"/>.</t>
+  <t>This appendix is normative. It gives the markup from which a reader's own scripts restore the behaviour of a saved page (<xref target="file-scripts"/>). A reader <bcp14>SHOULD</bcp14> provide all of these behaviours; for each one it provides, it follows what is written here. The source of the contract is the offline library of PageKeep <xref target="PAGEKEEP"/>. These are the first standard behaviours, each with the name that <xref target="ex-table-behaviours"/> gives it; others can be added (<xref target="behaviour-set"/>).</t>
   <ul spacing="normal">
     <li>A behaviour acts only on the markup named here, in the document that holds it.</li>
     <li>Recorded data is JSON in "script" elements of type "application/json", found by their "id". A behaviour whose data is absent or malformed does nothing.</li>
@@ -1338,6 +1382,7 @@ imagen|tarjeta) anterior)$/
   <name>Changes from -00</name>
   <ul spacing="normal">
     <li>A reader no longer runs any script of a ".wsnp"; it runs its own implementation of the standard behaviours, whose markup contract is now part of this document (<xref target="file-scripts"/>, <xref target="behaviours"/>). Files are unchanged. What a file loses in a reader is only behaviour that its own scripts had and that <xref target="behaviours"/> does not describe.</li>
+    <li>The standard behaviours are a set that can be extended, by later revisions or through an IANA registry that gives each a name; the manifest has a new <bcp14>OPTIONAL</bcp14> member, "behaviors" (<xref target="behaviour-set"/>, <xref target="iana-behaviours"/>).</li>
     <li>A ".wsnpx" is redefined (no program implemented the earlier definition): three layers, with a state kept apart from the original (<xref target="state"/>); the application is optional, and so are "created", "source", "viewport" and "failed"; a filled-in ".wsnp" keeps its manifest and signature (<xref target="x-conversion"/>).</li>
     <li>"app" has an "id"; "permissions" are objects with "required", "reason" and, for "network", "origins", which replace "app.origins"; "own_fields" is new (<xref target="x-layout"/>).</li>
     <li>Data written by an application goes to "state/data/", no longer to "data/"; the "save" permission writes the state, so it no longer breaks a signature (<xref target="state-data"/>).</li>
@@ -1354,7 +1399,7 @@ imagen|tarjeta) anterior)$/
   <name>Implementation Status</name>
   <t>This section follows the practice of <xref target="RFC7942"/>.</t>
   <ul spacing="normal">
-    <li>PageKeep, a browser extension (https://github.com/asantos43/webpage-snapshot), writes ".wsnp" files: popup, "Save as", ".wsnp". It writes only open ".wsnp" files, not ".wsnpx" or protected ones. Its offline library is the source of <xref target="behaviours"/>.</li>
+    <li>PageKeep, a browser extension (https://github.com/asantos43/webpage-snapshot), writes ".wsnp" files: popup, "Save as", ".wsnp". It writes only open ".wsnp" files, not ".wsnpx" or protected ones, and does not write "behaviors". Its offline library is the source of <xref target="behaviours"/>.</li>
     <li>WSNP Viewer, a desktop application (https://github.com/asantos43/wsnp-viewer), reads ".wsnp" files, and saves and opens protected ones. It was written against revision -00 and does not yet meet every requirement of this one.</li>
     <li>No program implements ".wsnpx" or the state yet.</li>
     <li>Reference tools are in the "tests" folder of the PageKeep repository: "wsnp-check.mjs" validates a ".wsnp" file, and "wsnp-crypt.mjs" implements password protection. Both are plain Node.js modules with no dependency, for readers to reuse.</li>
