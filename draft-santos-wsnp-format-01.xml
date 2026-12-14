@@ -1,0 +1,1462 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE rfc [
+  <!ENTITY nbsp "&#160;">
+]>
+<rfc xmlns:xi="http://www.w3.org/2001/XInclude"
+     version="3"
+     docName="draft-santos-wsnp-format-01"
+     category="std"
+     ipr="trust200902"
+     submissionType="IETF"
+     consensus="true"
+     tocInclude="true"
+     tocDepth="3"
+     sortRefs="true"
+     symRefs="true">
+
+<front>
+  <title abbrev="WSNP">The Web SNaPshot (WSNP) File Format</title>
+  <seriesInfo name="Internet-Draft" value="draft-santos-wsnp-format-01"/>
+  <author fullname="Anderson Santos" initials="A." surname="Santos">
+    <address>
+      <email>asantos35@gmail.com</email>
+      <uri>https://github.com/asantos43/wsnp-format</uri>
+    </address>
+  </author>
+  <date year="2026" month="December" day="14"/>
+  <area>Applications and Real-Time</area>
+  <keyword>web archive</keyword>
+  <keyword>offline</keyword>
+  <keyword>ZIP</keyword>
+
+  <abstract>
+    <t>This document defines WSNP (Web SNaPshot), a file format that keeps one web page, as it was on screen, together with every file it needs, so that it can be read offline. A WSNP file is a ZIP archive with a fixed structure, described by a JSON manifest. The format has two profiles: ".wsnp", a photograph of one page, which never changes and from which a reader runs no script; and ".wsnpx", a living copy that also keeps what its user changed and may carry an application, run only with the user's permission. This document also defines password protection, signatures, validation and security rules for readers, and two media types.</t>
+  </abstract>
+</front>
+
+<middle>
+
+<section anchor="introduction">
+  <name>Introduction</name>
+  <t>A ".wsnp" file is the "photo" of one web page, to keep and read offline: the page as it was on screen, with every file it needs. It never changes. A reader gives its tabs, carousels and menus their behaviour back with scripts of its own, and makes the simple changes of view that the page asks for in its markup (<xref target="basic-actions"/>); nothing that ships in the file is run. Like ".docx" or ".epub", it is a ZIP archive with a fixed structure.</t>
+  <t>A ".wsnpx" file is its living sibling, in the same container. It keeps, apart from the original, what the user changed (form fields, highlights, notes), and it may carry an application: scripts of its own that turn its pages into a questionnaire, a form, a dashboard or another program, run only when the user allows them (<xref target="profiles"/>), as ".xlsm" is to ".xlsx".</t>
+
+  <section anchor="summary">
+    <name>Summary</name>
+    <table anchor="ex-table-summary">
+      <name>Summary of the Format</name>
+      <thead>
+        <tr><th>Item</th><th>Value</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Extensions</td><td>".wsnp" and ".wsnpx"</td></tr>
+        <tr><td>Media types</td><td>application/vnd.wsnp+zip and application/vnd.wsnp.x+zip (not registered with IANA yet)</td></tr>
+        <tr><td>Container</td><td>ZIP, entries stored or DEFLATE-compressed; no ZIP64, no ZIP encryption</td></tr>
+        <tr><td>Identification</td><td>first entry "mimetype", stored, holding the media type</td></tr>
+        <tr><td>Description</td><td>"manifest.json"</td></tr>
+        <tr><td>Entry point</td><td>"index.html"</td></tr>
+        <tr><td>Version</td><td>"format_version" in the manifest: "1.0" for a ".wsnp" ("1.1" when signed), "1.2" for a manifest written for a ".wsnpx"</td></tr>
+        <tr><td>Signature</td><td>optional "signature.json" (1.1): the manifest signed by the writer's key (<xref target="signing"/>)</td></tr>
+        <tr><td>Scripts</td><td>".wsnp": the reader's own code only (standard behaviours, basic actions); ".wsnpx": also the file's application, with the user's permission</td></tr>
+        <tr><td>Changes by the user</td><td>".wsnpx" only, kept in "state/", apart from the signed original (<xref target="state"/>)</td></tr>
+      </tbody>
+    </table>
+    <t>No format was found using ".wsnp" or ".wsnpx" when they were chosen (September 2026); the nearest are ".snp", ".wsn", ".npx" and ".wspx", all unrelated.</t>
+  </section>
+
+  <section anchor="requirements-language">
+    <name>Requirements Language</name>
+    <t>The key words "<bcp14>MUST</bcp14>", "<bcp14>MUST NOT</bcp14>", "<bcp14>REQUIRED</bcp14>", "<bcp14>SHALL</bcp14>", "<bcp14>SHALL NOT</bcp14>", "<bcp14>SHOULD</bcp14>", "<bcp14>SHOULD NOT</bcp14>", "<bcp14>RECOMMENDED</bcp14>", "<bcp14>NOT RECOMMENDED</bcp14>", "<bcp14>MAY</bcp14>", and "<bcp14>OPTIONAL</bcp14>" in this document are to be interpreted as described in BCP&nbsp;14 <xref target="RFC2119"/> <xref target="RFC8174"/> when, and only when, they appear in all capitals, as shown here.</t>
+  </section>
+
+  <section anchor="terminology">
+    <name>Terminology</name>
+    <dl newline="false" spacing="normal">
+      <dt>Writer:</dt><dd>a program that makes WSNP files.</dd>
+      <dt>Reader:</dt><dd>a program or web site that opens WSNP files.</dd>
+      <dt>Snapshot:</dt><dd>the content of one WSNP file.</dd>
+      <dt>Entry:</dt><dd>one file inside the ZIP archive.</dd>
+      <dt>Original:</dt><dd>what a file held when it was made: its pages and their files, described by the manifest.</dd>
+      <dt>State:</dt><dd>what was changed afterwards, in a ".wsnpx" (<xref target="state"/>).</dd>
+      <dt>Application:</dt><dd>the scripts a ".wsnpx" carries, with what describes them (<xref target="x-layout"/>).</dd>
+      <dt>Standard behaviours:</dt><dd>what a reader's own scripts do for the elements of a page (tabs, carousels and so on), found from the page's markup; a set that can be extended (<xref target="behaviour-set"/>).</dd>
+      <dt>Basic actions:</dt><dd>a few changes of the view that a page asks for in its markup and a reader makes with its own code (<xref target="basic-actions"/>).</dd>
+    </dl>
+  </section>
+</section>
+
+<section anchor="container">
+  <name>Container</name>
+  <ul spacing="normal">
+    <li>A ".wsnp" is a standard ZIP archive <xref target="ZIP"/> that any unzip tool opens. Renamed to ".zip" and unzipped, it gives a folder whose "index.html" opens in a browser and works offline.</li>
+    <li>Every entry <bcp14>MUST</bcp14> be stored (method 0) or DEFLATE-compressed <xref target="RFC1951"/> (method 8), so a browser can read it natively (DecompressionStream('deflate-raw') <xref target="COMPRESSION"/>).</li>
+    <li>The archive <bcp14>MUST NOT</bcp14> use ZIP64 (so it stays under 4&nbsp;GB) or ZIP-level encryption (the old ZipCrypto is weak, and WinZip AES is not something a browser reads natively). Password protection is the format's own layer (<xref target="password"/>).</li>
+    <li>File names are UTF-8 (flag bit 11), although the path rules (<xref target="paths"/>) keep them to ASCII.</li>
+    <li>The uncompressed sizes of all entries <bcp14>MUST NOT</bcp14> add up to more than 4&nbsp;294&nbsp;967&nbsp;295 bytes, and "manifest.json" <bcp14>MUST NOT</bcp14> be larger than 64&nbsp;MiB. Readers <bcp14>MUST</bcp14> refuse a file that exceeds either limit, and <bcp14>MUST</bcp14> stop decompressing an entry, and refuse the file, as soon as it yields more bytes than the ZIP central directory declares for it.</li>
+    <li>Readers find the entries through the ZIP's central directory, so they can read any one entry without reading the rest: from a local file (the File API <xref target="FILEAPI"/>) or from a server (HTTP range requests <xref target="RFC9110"/>).</li>
+  </ul>
+</section>
+
+<section anchor="identification">
+  <name>Identification</name>
+  <t>The first entry of the archive <bcp14>MUST</bcp14> be named "mimetype", be stored (not compressed), have no extra field, and contain exactly the media type in ASCII, with no line break. This is the rule EPUB <xref target="EPUB"/> and OpenDocument <xref target="ODF"/> use: a program recognises the file from its first bytes, whatever its name.</t>
+  <table anchor="ex-table-magic">
+    <name>Fixed Offsets at the Start of a ".wsnp" File</name>
+    <thead>
+      <tr><th>Offset</th><th>Bytes</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>0</td><td>50 4B 03 04</td><td>ZIP local file header</td></tr>
+      <tr><td>8</td><td>00 00</td><td>method: stored</td></tr>
+      <tr><td>26</td><td>08 00</td><td>name length: 8</td></tr>
+      <tr><td>28</td><td>00 00</td><td>extra field length: 0</td></tr>
+      <tr><td>30</td><td>mimetype</td><td>the entry's name</td></tr>
+      <tr><td>38</td><td>application/vnd.wsnp+zip</td><td>the entry's content, the media type</td></tr>
+    </tbody>
+  </table>
+  <figure anchor="ex-figure-dump">
+    <name>Example of the First Bytes</name>
+    <sourcecode><![CDATA[
+0000 50 4b 03 04 14 00 00 08 00 00 .. .. .. .. .. .. PK..............
+0010 .. .. 18 00 00 00 18 00 00 00 08 00 00 00 6d 69 ..............mi
+0020 6d 65 74 79 70 65 61 70 70 6c 69 63 61 74 69 6f metypeapplicatio
+0030 6e 2f 76 6e 64 2e 77 73 6e 70 2b 7a 69 70 ..    n/vnd.wsnp+zip..
+]]></sourcecode>
+  </figure>
+  <t>(".." are the date, time and CRC, which vary.)</t>
+</section>
+
+<section anchor="layout">
+  <name>Layout</name>
+  <figure anchor="ex-figure-layout">
+    <name>Entries of a ".wsnp" Archive</name>
+    <artwork><![CDATA[
+mimetype          application/vnd.wsnp+zip (first, stored)
+manifest.json     describes the file (Section 6)
+signature.json    the signature of the manifest
+                  (optional, 1.1; Section 12)
+index.html        the page
+assets/           every file the page uses, by kind:
+  images/           pictures, icons, SVG, pictures of frames
+                    from other sites
+  styles/           stylesheets
+  fonts/            fonts
+  media/            video, audio, subtitles
+  files/            files the page links to for download (PDF,
+                    archives, office documents...), and anything
+                    else
+_wsnp/            the format's own files:
+  offline.js        the offline scripts of the page (when it needs
+                    them; a reader never runs them)
+  offline-2.js ...  the offline scripts of a frame that needs a
+                    different set
+  preview.jpg       a picture of the page as it was on screen
+                    (optional)
+  original/         in an upgraded file, the manifest and the
+                    signature it had before (Section 12.6):
+    manifest.json
+    signature.json    only if it was signed
+]]></artwork>
+  </figure>
+  <ul spacing="normal">
+    <li>Every file of the page <bcp14>MUST</bcp14> be under "assets/", in one of the five folders. The folder is a convenience for people browsing an unzipped copy; readers <bcp14>MUST</bcp14> rely on the manifest's "media_type", never on the folder.</li>
+    <li>The folder "_wsnp/" is reserved for the format's own files.</li>
+    <li>The folders "app/", "data/" and "state/" belong to ".wsnpx" (<xref target="profiles"/>). A writer <bcp14>MUST NOT</bcp14> put entries under them in a ".wsnp".</li>
+    <li>A reader <bcp14>MUST</bcp14> ignore entries it does not know, so later 1.x versions can add some.</li>
+  </ul>
+</section>
+
+<section anchor="paths">
+  <name>Paths</name>
+  <t>Every entry name <bcp14>MUST</bcp14>:</t>
+  <ul spacing="normal">
+    <li>use only the characters "A-Z a-z 0-9 . _ - /";</li>
+    <li>be relative: no leading "/", no empty segment, no "." or ".." segment;</li>
+    <li>be at most 255 characters;</li>
+    <li>be unique even when upper and lower case are treated as the same, so it unzips the same way on Windows and macOS.</li>
+  </ul>
+  <t>References inside the page and its stylesheets are relative too: "index.html" refers to "assets/images/logo-1k3f9a.png", and a stylesheet in "assets/styles/" refers to "../fonts/serif-2b7c.woff2". A snapshot unzipped into a folder of any static web server works as is.</t>
+</section>
+
+<section anchor="manifest">
+  <name>The Manifest</name>
+  <t>"manifest.json" is JSON <xref target="RFC8259"/> encoded in UTF-8. Readers <bcp14>MUST</bcp14> ignore fields they do not know. A field marked <bcp14>REQUIRED</bcp14> <bcp14>MUST</bcp14> be present with the type given here, and a reader <bcp14>MUST</bcp14> refuse a file in which one is absent or has another type. A field marked <bcp14>OPTIONAL</bcp14> may be absent; when present, it has the type given here. The fields are given here as for a ".wsnp"; <xref target="x-layout"/> says what differs in a ".wsnpx".</t>
+
+  <section anchor="manifest-fields">
+    <name>Top-Level Fields</name>
+    <dl newline="true" spacing="normal">
+      <dt>"format": "wsnp" (or "wsnpx")</dt>
+      <dd><bcp14>REQUIRED</bcp14>.</dd>
+      <dt>"format_version": string "major.minor"</dt>
+      <dd><bcp14>REQUIRED</bcp14>. "1.0", or "1.1" for a signed file; "1.2" when "format" is "wsnpx"; see <xref target="versions"/>.</dd>
+      <dt>"generator": object { name, version }</dt>
+      <dd><bcp14>REQUIRED</bcp14>, with both "name" and "version" as strings. The program that wrote the file, e.g., { "name": "PageKeep", "version": "1.5.0" }.</dd>
+      <dt>"created": string, ISO 8601 <xref target="ISO8601"/></dt>
+      <dd><bcp14>REQUIRED</bcp14>. When the page was captured.</dd>
+      <dt>"title": string</dt>
+      <dd><bcp14>REQUIRED</bcp14>. The original page's title (its title element, else its first h1 element, else its address).</dd>
+      <dt>"description": string</dt>
+      <dd><bcp14>REQUIRED</bcp14>. The original page's description (the "description" meta element, else the "og:description" one); "" when it has none.</dd>
+      <dt>"source": object</dt>
+      <dd><bcp14>REQUIRED</bcp14>. Where the page came from: "url" (<bcp14>REQUIRED</bcp14>), the address in the browser's tab, an absolute URL with the scheme "http", "https" or "file"; "canonical" (<bcp14>OPTIONAL</bcp14>), the page's canonical link, or ""; "language" (<bcp14>OPTIONAL</bcp14>), the page's "lang", or "".</dd>
+      <dt>"pages": array</dt>
+      <dd><bcp14>REQUIRED</bcp14>. The pages of the file: [{ entry, title, description, source }], where "entry" is <bcp14>REQUIRED</bcp14> and the others are <bcp14>OPTIONAL</bcp14>; a ".wsnp" holds exactly one, whose "entry" is "index.html".</dd>
+      <dt>"preview": string</dt>
+      <dd><bcp14>OPTIONAL</bcp14>. "_wsnp/preview.jpg" when there is one.</dd>
+      <dt>"behaviors": array of strings</dt>
+      <dd><bcp14>OPTIONAL</bcp14>. The registered names of the standard behaviours the pages use (<xref target="behaviour-set"/>). It grants nothing, and a reader <bcp14>MUST NOT</bcp14> refuse a file because of it: a value that is not an array, and an item that is not a registered name, are ignored.</dd>
+      <dt>"viewport": object { width, height, device_pixel_ratio }</dt>
+      <dd><bcp14>REQUIRED</bcp14>, with "width" and "height" (<bcp14>REQUIRED</bcp14>) and "device_pixel_ratio" (<bcp14>OPTIONAL</bcp14>), all numbers. The browser window's size in CSS pixels, and its pixel ratio, at capture time.</dd>
+      <dt>"capture": object</dt>
+      <dd><bcp14>OPTIONAL</bcp14>. How it was captured: "load_whole_page" (true when the page was scrolled through and "Load more" pressed first).</dd>
+      <dt>"converted_from": object</dt>
+      <dd><bcp14>OPTIONAL</bcp14>. Present when a program made the file from another format, such as a plain ZIP saved by PageKeep: "format" ("zip") and "tool" (the program named in the original's "snapshot.json", e.g., "Page Snapshot 1.0.0"). Facts the original did not record ("viewport", "capture") then hold defaults.</dd>
+      <dt>"files": array</dt>
+      <dd><bcp14>REQUIRED</bcp14>. One entry per file of the archive except "mimetype" and "manifest.json" (<xref target="manifest-files"/>). From 1.1, "signature.json" is not listed either (<xref target="signing"/>), nor, in a ".wsnpx", is any entry under "state/" (<xref target="state"/>).</dd>
+      <dt>"failed": array</dt>
+      <dd><bcp14>REQUIRED</bcp14>; [] when everything was saved. What could not be saved: [{ url, reason }]; those references were removed from the page.</dd>
+    </dl>
+  </section>
+
+  <section anchor="manifest-files">
+    <name>Entries of "files"</name>
+    <dl newline="true" spacing="normal">
+      <dt>"path": string</dt>
+      <dd><bcp14>REQUIRED</bcp14>. The entry's name in the archive.</dd>
+      <dt>"original_url": string</dt>
+      <dd><bcp14>OPTIONAL</bcp14>. The address it was saved from, for files that came from the web.</dd>
+      <dt>"media_type": string</dt>
+      <dd><bcp14>REQUIRED</bcp14>. The type to serve it with ("text/css", "image/png"...).</dd>
+      <dt>"bytes": number</dt>
+      <dd><bcp14>REQUIRED</bcp14>. Its size, uncompressed, a non-negative integer.</dd>
+      <dt>"sha256": string</dt>
+      <dd><bcp14>REQUIRED</bcp14>. The SHA-256 <xref target="FIPS180-4"/> of its uncompressed bytes, as 64 lowercase hex digits.</dd>
+      <dt>"source": string</dt>
+      <dd><bcp14>REQUIRED</bcp14>. How it was obtained, one of: "page" (the bytes the browser had already loaded), "tab" (requested by the tab from its own site), "network" (downloaded in the tab's context), "picture" (a picture the capture took, e.g., of a frame from another site), "generated" (made by the writer and not captured: "index.html", "_wsnp/*", the files of an application).</dd>
+    </dl>
+    <t>The manifest describes the file, not the page's behaviour: what the standard behaviours need (the recorded carousels, for instance) lives in the page itself, in script elements of type "application/json" that never run.</t>
+  </section>
+
+  <section anchor="manifest-example">
+    <name>Example</name>
+    <figure anchor="ex-figure-manifest">
+      <name>A "manifest.json"</name>
+      <sourcecode type="json"><![CDATA[
+{
+  "format": "wsnp",
+  "format_version": "1.0",
+  "generator": { "name": "PageKeep", "version": "1.5.0" },
+  "created": "2026-09-29T14:45:12.345Z",
+  "title": "Harbor Times - Local news",
+  "description": "News from the harbor and the old town.",
+  "source": {
+    "url": "https://harbortimes.example/",
+    "canonical": "https://harbortimes.example/",
+    "language": "en"
+  },
+  "pages": [{
+    "entry": "index.html",
+    "title": "Harbor Times - Local news",
+    "description": "News from the harbor and the old town.",
+    "source": {
+      "url": "https://harbortimes.example/",
+      "canonical": "https://harbortimes.example/",
+      "language": "en"
+    }
+  }],
+  "preview": "_wsnp/preview.jpg",
+  "viewport": {
+    "width": 1280, "height": 800, "device_pixel_ratio": 1
+  },
+  "capture": { "load_whole_page": true },
+  "files": [
+    { "path": "index.html", "media_type": "text/html",
+      "bytes": 48213, "sha256": "9f2c...", "source": "generated" },
+    { "path": "assets/styles/site-1x05wni.css",
+      "original_url": "https://harbortimes.example/site.css",
+      "media_type": "text/css",
+      "bytes": 10422, "sha256": "4b1e...", "source": "page" },
+    { "path": "assets/images/logo-1qg48nw.svg",
+      "original_url": "https://harbortimes.example/logo.svg",
+      "media_type": "image/svg+xml",
+      "bytes": 1804, "sha256": "c07a...", "source": "page" },
+    { "path": "_wsnp/offline.js", "media_type": "text/javascript",
+      "bytes": 21877, "sha256": "e5d3...", "source": "generated" },
+    { "path": "_wsnp/preview.jpg", "media_type": "image/jpeg",
+      "bytes": 142380, "sha256": "71aa...", "source": "generated" }
+  ],
+  "failed": [
+    { "url": "https://cdn.example/old-banner.png",
+      "reason": "HTTP 404" }
+  ]
+}
+]]></sourcecode>
+    </figure>
+  </section>
+</section>
+
+<section anchor="page">
+  <name>The Page</name>
+  <ul spacing="normal">
+    <li>"index.html" is the page as it was on screen, with every reference to a saved file rewritten to its path in the archive. Opening it <bcp14>MUST NOT</bcp14> contact the network: the page's own scripts, "ping" attributes, cross-origin frames and every reference to something that could not be saved are removed. Links (the "href" of "a" elements) and canonical links keep their absolute addresses: they load nothing by themselves. A writer <bcp14>SHOULD</bcp14> also remove "meta" elements that reload the page or lead to another one ("http-equiv" "refresh").</li>
+    <li>The page <bcp14>MUST NOT</bcp14> contain inline script. The only scripts it refers to are the format's own files in "_wsnp/" (the writer's offline scripts, never the page's own), loaded with the "src" attribute of script elements; inline event handlers ("onclick=" ...) are removed. So a reader can show the page under a strict Content Security Policy <xref target="CSP3"/> (<xref target="readers"/>). Data for the behaviours is in script elements of type "application/json", which never run.</li>
+    <li>A frame of the page whose content could be read is saved inline (the "srcdoc" attribute of an "iframe" element). The relative references of such a document resolve against the address of the document that holds it <xref target="HTML"/>, and it loads files of the archive by them: a reader <bcp14>MUST</bcp14> serve to frames, at any depth, the images, styles, fonts, media and other files of the snapshot as it serves them to the page. What holds for scripts of the page (<xref target="file-scripts"/>, <xref target="executables"/>) and the rules of <xref target="readers"/> hold for frames too.</li>
+    <li>Inline styles ("style" elements and "style" attributes) are allowed.</li>
+  </ul>
+
+  <section anchor="file-scripts">
+    <name>Scripts of the File and Standard Behaviours</name>
+    <t>The scripts in "_wsnp/" are there for one use: a person who unzips the file and opens "index.html" in a browser gets a page whose tabs and carousels work. A reader cannot tell whether such a file holds what an honest writer put there or any other program, so it does not run it:</t>
+    <ul spacing="normal">
+      <li>A reader <bcp14>MUST NOT</bcp14> run any script that a ".wsnp" carries, whatever its path, the element that refers to it or its media type, in the page, in its frames or in a picture that is a document (SVG).</li>
+      <li>A reader <bcp14>SHOULD</bcp14> give the page its behaviour with its own implementation of the standard behaviours (<xref target="behaviour-set"/>). It runs it in every document (the page, or a frame saved inline) that has a "script" element whose "src" leads to a file under "_wsnp/", and in no other. It can do so by answering the request for that script with its own code, or by adding its own script and blocking the file's.</li>
+      <li>The implementation is part of the reader, so it needs no permission from the user. It works from the markup of the page and from the recorded data in it, never uses the network, and treats recorded content as data: nothing in a recorded fragment is run.</li>
+      <li>A writer that relies on a standard behaviour <bcp14>MUST</bcp14> mark the page as the markup contract of that behaviour describes, and <bcp14>MUST</bcp14> load a script of "_wsnp/" in that document.</li>
+    </ul>
+    <t>The files under "_wsnp/" are listed in "files" and checked like any other. These rules also apply to the pages of a ".wsnpx"; what differs there is its application, which has its own folder and its own rules (<xref target="x-scripts"/>).</t>
+  </section>
+
+  <section anchor="behaviour-set">
+    <name>Standard Behaviours</name>
+    <t>A standard behaviour is one that the registry of <xref target="iana-behaviours"/> lists. It has a stable name, a markup contract (the markup and recorded data it works from) and a description of what it does, written in a document of its own, and it is implemented by the reader. Script that a file carries is never a standard behaviour, whatever it is called or declares, and nothing a file says can add one.</t>
+    <t>Those documents <xref target="BEHAVIOURS"/> are part of this format and are normative. A reader <bcp14>SHOULD</bcp14> provide the registered behaviours; for each one it provides, it follows its document and these rules, which hold for all of them:</t>
+    <ul spacing="normal">
+      <li>A behaviour acts only on the markup its document names, in the document of the snapshot (the page, or a frame saved inline) that holds it.</li>
+      <li>Recorded data is JSON in "script" elements of type "application/json", found by their "id". A behaviour whose data is absent or malformed does nothing.</li>
+      <li>"Recorded HTML" is put into the page as markup. No script or event handler in it may run; the Content Security Policy of <xref target="readers"/> ensures this when it does not allow inline script.</li>
+      <li>A behaviour only changes what is shown. Which tab or slide is open is not part of the state.</li>
+      <li>When a click could belong to several behaviours, their documents say which takes it. A click that applies basic actions (<xref target="basic-actions"/>) belongs to none.</li>
+    </ul>
+    <t>The first ones come from the offline library of PageKeep <xref target="PAGEKEEP"/>. The set is extended by registering a behaviour, which takes its document and one entry of the registry, not a new revision of this document. A new behaviour <bcp14>MUST</bcp14>:</t>
+    <ul spacing="normal">
+      <li>work from the page's markup and recorded data only;</li>
+      <li>treat recorded content as data: nothing in it is run;</li>
+      <li>use no network and no storage, and need no permission;</li>
+      <li>change nothing in the file, signed or not: it changes only what is shown;</li>
+      <li>leave the page readable where it is not available;</li>
+      <li>not change what another standard behaviour does.</li>
+    </ul>
+    <t>A published behaviour never changes its meaning. Its document <bcp14>MAY</bcp14> gain: what it adds <bcp14>MUST NOT</bcp14> change what a reader does with markup and recorded data that it covered before. Anything else is a new behaviour, with a new name.</t>
+    <t>Adding a behaviour only adds. It needs no new "format_version", neither major nor minor (<xref target="versions"/>): a writer gives a file that uses it the version the file would have without it, and files made before stay as they are. A reader <bcp14>MUST</bcp14> ignore markup, recorded data and names of behaviours it does not know. It <bcp14>MUST NOT</bcp14> run a script of the file in their place, and <bcp14>MAY</bcp14> tell the user that some behaviour of the page is not available.</t>
+    <t>The manifest member "behaviors" (<xref target="manifest-fields"/>) is <bcp14>OPTIONAL</bcp14>. It lists the registered names of the behaviours the pages use, so a reader can tell what it lacks. A reader <bcp14>MUST NOT</bcp14> depend on it: a file may have none, as no file written before this revision has it, and what a reader runs is decided as <xref target="file-scripts"/> says. Listing a name grants nothing, and a name that is not registered is ignored.</t>
+  </section>
+
+  <section anchor="basic-actions">
+    <name>Basic Actions</name>
+    <t>Basic actions let a page say in its markup what a click changes in what is shown, without any script of the file: a reader makes the change with its own code. They are a small closed vocabulary, defined here. A writer composes them as its page needs, and a new composition needs nothing, neither a registration nor a new revision; a new action needs a new revision of this document.</t>
+    <t>An element asks for actions with the attribute "data-wsnp-click". Attribute names that start with "data-wsnp-" are reserved for this document. A reader <bcp14>SHOULD</bcp14> apply basic actions, and one that does applies all of them as written here. It applies them in every document of a snapshot (the page, or a frame saved inline) that holds the attribute, whether or not that document loads a script of "_wsnp/". They need no permission, in a ".wsnpx" either, and a reader applies them whether or not an application is enabled. A writer <bcp14>MAY</bcp14> put in "_wsnp/" a script that does the same for a person who opens the unzipped file; a reader does not run it (<xref target="file-scripts"/>).</t>
+
+    <section anchor="action-syntax">
+      <name>Syntax</name>
+      <t>The value of the attribute is a list of actions. In ABNF <xref target="RFC5234"/>, with the case-sensitive strings of <xref target="RFC7405"/>:</t>
+      <sourcecode type="abnf"><![CDATA[
+actions      = *ws action *ws *( ";" *ws action *ws ) [ ";" *ws ]
+action       = show / hide / toggle / toggle-class / add-class /
+               remove-class / next / previous / swap
+show         = %s"show" 1*ws target
+hide         = %s"hide" 1*ws target
+toggle       = %s"toggle" 1*ws target
+toggle-class = %s"toggle-class" 1*ws name 1*ws target
+add-class    = %s"add-class" 1*ws name 1*ws target
+remove-class = %s"remove-class" 1*ws name 1*ws target
+next         = %s"next" 1*ws target
+previous     = %s"previous" 1*ws target
+swap         = %s"swap" 1*ws target 1*ws target
+target       = "#" name
+name         = 1*name-char
+name-char    = %x21-3A / %x3C-7E / %xA1-167F / %x1681-1FFF /
+               %x200B-2027 / %x202A-202E / %x2030-205E /
+               %x2060-2FFF / %x3001-D7FF / %xE000-10FFFF
+               ; any Unicode scalar value but ";", the controls
+               ; and the white space characters
+ws           = %x09 / %x0A / %x0C / %x0D / %x20
+               ; the ASCII whitespace of HTML
+]]></sourcecode>
+      <t>The terminal values are Unicode code points, those of the attribute's value as the HTML parser gives it. A "name" is any sequence of Unicode scalar values that holds none of the following: ";" (U+003B); a control character (general category Cc: U+0000 to U+001F and U+007F to U+009F); or a character with the Unicode property White_Space (U+0009 to U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F and U+3000) <xref target="UNICODE"/>. So a name may hold accented letters and any script. Only the five characters of "ws" separate the parts of a list. A reader does not use a programming language's own idea of white space to split or trim the value, which may differ: U+FEFF, for one, is part of a name.</t>
+      <t>A "target" names the first element of the same document whose "id" is equal to the "name". The "name" of a class is equal to a class of an element when it is equal to one of the parts of its "class" attribute, which HTML separates by ASCII white space. Both are compared code point for code point, with no Unicode normalization and no case folding: a letter written as one code point is not equal to the same letter written as a letter and a combining mark. A "name" is not a URL or a selector, so nothing in it is percent-decoded or unescaped. A writer writes a name in an action exactly as in the "id" or "class" it refers to.</t>
+      <t>Only elements with an "id" that is such a "name" can be targets: there are no selectors. An action has no condition, repetition, expression, address or stored value.</t>
+    </section>
+
+    <section anchor="action-list">
+      <name>The Actions</name>
+      <dl newline="true" spacing="normal">
+        <dt>"show #x"</dt>
+        <dd>Removes the "hidden" attribute of x.</dd>
+        <dt>"hide #x"</dt>
+        <dd>Gives x the "hidden" attribute.</dd>
+        <dt>"toggle #x"</dt>
+        <dd>Does "show" when x has the "hidden" attribute, and "hide" when it has not.</dd>
+        <dt>"toggle-class c #x"</dt>
+        <dd>Adds the class c to x when x does not have it, and removes it when it does.</dd>
+        <dt>"add-class c #x"</dt>
+        <dd>Adds the class c to x. When x has it already, nothing changes, and that is not an error.</dd>
+        <dt>"remove-class c #x"</dt>
+        <dd>Removes the class c from x. When x does not have it, nothing changes, and that is not an error.</dd>
+        <dt>"next #g" and "previous #g"</dt>
+        <dd>The items of g are its child elements other than "script", "style" and "template" elements, and the current item is the first one without "hidden". "next" goes to the item after the current one and "previous" to the one before: that item loses "hidden" and every other item gets it. On the last item "next" does nothing, and on the first "previous" does nothing. When every item is hidden, "next" shows the first and "previous" the last.</dd>
+        <dt>"swap #r #t"</dt>
+        <dd>Replaces all the children of the region r with a copy of the content of t, a fragment recorded in the page as a "template" element <xref target="HTML"/>. r is an element inside "body", other than a "script", "style" or "template" element, and does not contain t.</dd>
+      </dl>
+      <t>The copy that "swap" puts in is inert. Before it enters the document, the reader removes from it every "script" element (those of SVG included), every "base", "meta", "object" and "embed" element, and every attribute whose name starts with "on". Nothing in what remains is run, and nothing in it is loaded from outside the snapshot (<xref target="readers"/>). The content of a "template" is part of the page: the rules of <xref target="page"/> for scripts, event handlers and references hold for it too.</t>
+      <t>Besides "hidden", the classes, the children of a region and "aria-expanded" (<xref target="action-activation"/>), basic actions change nothing: none can set an event handler, a script, an address or any other attribute.</t>
+    </section>
+
+    <section anchor="action-activation">
+      <name>Activation</name>
+      <t>A click activates the closest element, from the one clicked up to the root, that has "data-wsnp-click" or is an "a" or "area" element with "href", or a "button", "input", "select", "textarea", "label" or "summary" element. Actions are applied only when that element has "data-wsnp-click", so a link or a control inside it keeps what it does.</t>
+      <t>The reader then reads the whole list and looks up every target, before it applies the first action. When the value matches the syntax and every action can be applied to its targets, it applies them in order, and cancels what the click would otherwise do: following a link, or submitting or resetting a form. Otherwise, when any action is unknown or malformed, names no element, or does not fit what it names (the "swap" rules), it applies none of them: it ignores the list, and the click does what it would do without the attribute. So a list is never half applied. An action that finds nothing to change ("show" on what is shown, "add-class" of a class that is there, "next" on the last item) does not stop the others. An action cannot name what an earlier action of the same list puts in the page.</t>
+      <t>Keyboard. A browser already turns Enter and Space on a "button", and Enter on a link, into a click. A writer <bcp14>SHOULD</bcp14> put the attribute on a "button" element of type "button". When a value that matches the syntax is on an element other than "a" or "area" with "href", "button", "input", "select", "textarea" and "summary", one that a "swap" put in included, the reader <bcp14>MUST</bcp14> make that element operable from the keyboard: it gives it "tabindex" 0 when it cannot take the focus, and treats Enter and Space pressed while it has the focus as a click. A writer <bcp14>SHOULD</bcp14> give such an element "role" "button".</t>
+      <t>Accessibility. A class changes the look only: no action updates an attribute such as "aria-selected" or "aria-pressed", so a writer that uses one changes it with "swap", whose fragment records it, or leaves it out. When a list adds or removes "hidden" on an element, the reader sets "aria-expanded", on each element of that document that has "data-wsnp-click", "aria-expanded" and an "aria-controls" equal to the "id" of that element, to "true" when the element is now without "hidden" and to "false" when not. When "swap" removes the element that had the focus and puts in one with the same "id" that can take it, the reader <bcp14>SHOULD</bcp14> give it the focus.</t>
+    </section>
+
+    <section anchor="action-limits">
+      <name>Views, State and Writers</name>
+      <t>What basic actions change is a view. It changes nothing in the file, it is not part of the state (<xref target="state"/>), and opening the file again shows the page as saved. A writer <bcp14>SHOULD NOT</bcp14> put form fields, or text a user is expected to mark, in a "template" or in the region of a "swap": the next "swap" discards what was typed there, and the state may not find the place again.</t>
+      <t>A writer <bcp14>SHOULD</bcp14> keep the page readable where the actions are not applied, and makes sure that the page's styles do not keep on screen an element that has "hidden".</t>
+      <t>This list of actions can only grow by a new revision of this document. That needs no new "format_version": a reader ignores an attribute it does not fully know.</t>
+      <t>For example, a button that opens and closes a part of the page, and a set of pictures with arrows:</t>
+      <sourcecode type="html"><![CDATA[
+<button type="button" data-wsnp-click="toggle #more"
+        aria-expanded="false" aria-controls="more">Details</button>
+<div id="more" hidden>...</div>
+
+<button type="button" data-wsnp-click="previous #pics">Back</button>
+<button type="button" data-wsnp-click="next #pics">Next</button>
+<div id="pics">
+  <img src="assets/images/one.jpg" alt="One">
+  <img src="assets/images/two.jpg" alt="Two" hidden>
+</div>
+]]></sourcecode>
+    </section>
+  </section>
+</section>
+
+<section anchor="profiles">
+  <name>Profiles: ".wsnp" and ".wsnpx"</name>
+  <t>As ".xlsx" and ".xlsm" share one container and differ in what they may contain (macros), the WSNP family has two profiles, told apart by the extension <em>and</em> by the "mimetype" entry. A ".wsnp" is a photograph of a page that never changes, and nothing that ships in it is run by a reader. A ".wsnpx" is a living copy and, when it carries an application, a program.</t>
+  <table anchor="ex-table-profiles">
+    <name>The Two Profiles</name>
+    <thead>
+      <tr><th></th><th>".wsnp"</th><th>".wsnpx"</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Purpose</td><td>one page, to read offline</td><td>a page the user filled in or marked; or an application (questionnaires, forms, dashboards, programs with scripts of their own)</td></tr>
+      <tr><td>Media type</td><td>application/vnd.wsnp+zip</td><td>application/vnd.wsnp.x+zip</td></tr>
+      <tr><td>"format" in the manifest</td><td>"wsnp"</td><td>"wsnpx", or "wsnp" for a ".wsnp" that only gained state</td></tr>
+      <tr><td>Changes after it is made</td><td>none</td><td>kept in "state/", apart from the original</td></tr>
+      <tr><td>Scripts of the file</td><td>never run</td><td>only the application's, in "app/", when the user allows them</td></tr>
+      <tr><td>Pages</td><td>exactly one</td><td>one or more</td></tr>
+      <tr><td>Readers</td><td>any WSNP reader</td><td>a ".wsnpx"-aware reader only</td></tr>
+    </tbody>
+  </table>
+  <t>A ".wsnpx" has three layers, and keeping them apart is what lets a user change a signed page without breaking its signature, and share it without what they typed:</t>
+  <table anchor="ex-table-layers">
+    <name>The Three Layers of a ".wsnpx"</name>
+    <thead>
+      <tr><th>Layer</th><th>Entries</th><th>Rule</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Original</td><td>"manifest.json", "signature.json", the pages, "assets/", "_wsnp/"</td><td>described and hashed by the manifest, which can be signed; using the file never changes it</td></tr>
+      <tr><td>State</td><td>"state/"</td><td>what the user changed and what the application wrote; has its own hashes; changing it leaves the original and its signature as they were</td></tr>
+      <tr><td>Application (optional)</td><td>"app/", "data/" and the "app" object</td><td>described by the manifest like the original; its scripts run only with the user's permission</td></tr>
+    </tbody>
+  </table>
+  <t>A ".wsnpx" with no application is valid: a page the user filled in or marked. No permission is needed for it, since the reader's own code records the state and no code of the file runs. A ".wsnpx" may also be an application with no captured page at all.</t>
+  <t>A reader that only knows ".wsnp" <bcp14>MUST</bcp14> refuse a ".wsnpx" and say that it is a ".wsnpx" (a filled-in copy or an application) that it cannot open, as office programs warn about macros, never "broken file".</t>
+  <t>Everything in Sections <xref target="container" format="counter"/> to <xref target="page" format="counter"/> and <xref target="password" format="counter"/> to <xref target="signing" format="counter"/> applies to ".wsnpx" too, except what this section changes.</t>
+
+  <section anchor="x-layout">
+    <name>Layout and Manifest of a ".wsnpx"</name>
+    <figure anchor="ex-figure-x-layout">
+      <name>Entries of a ".wsnpx" Archive</name>
+      <artwork><![CDATA[
+mimetype          application/vnd.wsnp.x+zip (first, stored)
+manifest.json     describes the original and the application
+signature.json    the signature of the manifest (optional)
+index.html        the first page (other pages: any .html file
+                  listed in "pages")
+assets/           the pages' files, as in a .wsnp
+_wsnp/            the format's own files, as in a .wsnp
+app/              the application (optional): its scripts, styles,
+                  pictures and fonts
+data/             the initial data of the application (optional):
+                  JSON, text, CSV...
+state/            the state (optional):
+  state.json      what the user changed
+  data/           the files the application wrote
+  signature.json  the signature of the state (optional)
+]]></artwork>
+    </figure>
+    <t>Every entry other than "mimetype", "manifest.json", "signature.json" and those under "state/" <bcp14>MUST</bcp14> be listed in "files". Entries under "state/" <bcp14>MUST NOT</bcp14> be listed there.</t>
+    <t>The "format" field of the manifest tells which of two kinds of manifest the file has:</t>
+    <dl newline="true" spacing="normal">
+      <dt>"wsnpx"</dt>
+      <dd>The manifest was written for a ".wsnpx". A writer <bcp14>MUST</bcp14> give it "format_version" "1.2".</dd>
+      <dt>"wsnp"</dt>
+      <dd>The manifest of a ".wsnp", byte for byte, with its "signature.json" if it had one, in a ".wsnpx" that adds only state (<xref target="x-conversion"/>). Its "format_version" stays "1.0" or "1.1". Such a file has no application: a reader <bcp14>MUST</bcp14> ignore an "app" field in it and <bcp14>MUST NOT</bcp14> run any of its scripts.</dd>
+    </dl>
+    <t>An application need not come from a captured page. In a manifest whose "format" is "wsnpx", the fields "created", "source", "viewport" and "failed" are therefore <bcp14>OPTIONAL</bcp14>; when present, they have the types of <xref target="manifest-fields"/>. The other fields required there stay <bcp14>REQUIRED</bcp14>. "pages" may list several pages, each { entry, title, description, source }; "source" is absent for a page that was not captured.</t>
+    <t>The manifest adds "app", an object. It is <bcp14>OPTIONAL</bcp14> in a ".wsnpx" and <bcp14>REQUIRED</bcp14> when any entry is under "app/". Its members:</t>
+    <dl newline="true" spacing="normal">
+      <dt>"id": string</dt>
+      <dd><bcp14>REQUIRED</bcp14>. The application's identifier: two or more labels separated by ".", each of lowercase ASCII letters, digits and hyphens, neither starting nor ending with a hyphen; at most 255 characters. By convention a domain name the author controls, reversed, and a name ("org.example.quiz").</dd>
+      <dt>"name": string, "version": string, "description": string</dt>
+      <dd><bcp14>REQUIRED</bcp14>. The name, version and purpose of the application (in one or two sentences), shown to the user before its scripts run.</dd>
+      <dt>"entry": string</dt>
+      <dd><bcp14>OPTIONAL</bcp14>. The page opened first (default: the "entry" of the first of "pages").</dd>
+      <dt>"permissions": array</dt>
+      <dd><bcp14>REQUIRED</bcp14>; [] when it needs none. What it asks for beyond running offline, one object for each permission (<xref target="x-permissions"/>).</dd>
+      <dt>"own_fields": boolean</dt>
+      <dd><bcp14>OPTIONAL</bcp14> (default false). True when the application keeps the content of its own form fields: while it runs, the reader neither records nor restores form fields (<xref target="state-fields"/>).</dd>
+    </dl>
+    <t>Each object of "permissions" has these members:</t>
+    <dl newline="true" spacing="normal">
+      <dt>"name": string</dt>
+      <dd><bcp14>REQUIRED</bcp14>. The permission, no two objects with the same one.</dd>
+      <dt>"required": boolean</dt>
+      <dd><bcp14>REQUIRED</bcp14>. True when the application does not work without it.</dd>
+      <dt>"reason": string</dt>
+      <dd><bcp14>REQUIRED</bcp14>, not empty. Why it is asked for, shown to the user.</dd>
+      <dt>"origins": array of strings</dt>
+      <dd><bcp14>REQUIRED</bcp14>, not empty, when "name" is "network", and absent otherwise. The origins it may contact: each "https://" followed by a host and an optional port, or "http://localhost" with an optional port; no path, query or wildcard.</dd>
+    </dl>
+    <figure anchor="ex-figure-x-manifest">
+      <name>The "manifest.json" of an Application with No Captured Page</name>
+      <sourcecode type="json"><![CDATA[
+{
+  "format": "wsnpx",
+  "format_version": "1.2",
+  "generator": { "name": "Example Packer", "version": "1.0.0" },
+  "title": "Quiz",
+  "description": "A short quiz that works offline.",
+  "pages": [{ "entry": "index.html", "title": "Quiz" }],
+  "app": {
+    "id": "org.example.quiz",
+    "name": "Quiz",
+    "version": "1.2.0",
+    "description": "Asks ten questions and keeps your best score.",
+    "permissions": [
+      { "name": "storage", "required": false,
+        "reason": "Keep your best score on this computer." },
+      { "name": "network", "required": false,
+        "reason": "Fetch new questions.",
+        "origins": ["https://questions.example.org"] }
+    ]
+  },
+  "files": [
+    { "path": "index.html", "media_type": "text/html",
+      "bytes": 1042, "sha256": "1d0c...", "source": "generated" },
+    { "path": "app/main.js", "media_type": "text/javascript",
+      "bytes": 5120, "sha256": "83aa...", "source": "generated" },
+    { "path": "data/questions.json",
+      "media_type": "application/json",
+      "bytes": 2210, "sha256": "0f4e...", "source": "generated" }
+  ]
+}
+]]></sourcecode>
+    </figure>
+  </section>
+
+  <section anchor="x-scripts">
+    <name>Scripts</name>
+    <ul spacing="normal">
+      <li>The scripts of an application <bcp14>MUST</bcp14> be files under "app/", listed in "files" with their SHA-256 and "text/javascript". Loading code from the network is forbidden, even with the "network" permission: every line of the application that runs is in the file and covered by its hashes.</li>
+      <li>Pages load them with the "src" attribute of script elements (classic or of type "module"), and modules import each other by relative paths. Inline scripts and inline event handlers stay forbidden, so readers can keep "script-src 'self'".</li>
+      <li>Scripts <bcp14>MUST NOT</bcp14> build code from strings ("eval", "new Function", "setTimeout" with a string): readers do not allow "'unsafe-eval'". WebAssembly modules <xref target="WASM"/> in "app/" <bcp14>MAY</bcp14> be used; readers that allow them add "'wasm-unsafe-eval'".</li>
+      <li>The application talks to the reader only through the reader API of <xref target="x-api"/>; it sees nothing of the reader, of other snapshots or of the user's computer.</li>
+      <li>The sandbox the application runs in (<xref target="x-policy"/>) has no "localStorage", "sessionStorage", IndexedDB or cookies (using them throws "SecurityError"), no "eval" ("EvalError"), no workers (starting one from a file of the snapshot throws "SecurityError"), no service workers, no form submission, no new windows and no navigation of the reader's window. An application <bcp14>MUST NOT</bcp14> depend on any of them. Workers are left to a later version.</li>
+      <li>A writer <bcp14>SHOULD NOT</bcp14> copy a site's own scripts into "app/": they expect their server and would fail offline. ".wsnpx" scripts are written for the snapshot.</li>
+    </ul>
+
+    <section anchor="executables">
+      <name>What May Be Executed</name>
+      <t>In a ".wsnp", no entry of the file is executed. In a ".wsnpx", a script element (or an "import") may lead to execution only when it names a file under one of two folders:</t>
+      <dl newline="true" spacing="normal">
+        <dt>"app/"</dt>
+        <dd>The bytes of the file are executed (JavaScript and WebAssembly), only when the file is listed in "files" and the user has enabled the application.</dd>
+        <dt>"_wsnp/"</dt>
+        <dd>What is executed is the reader's own implementation of the standard behaviours (<xref target="file-scripts"/>), never the bytes of the file. It needs no permission.</dd>
+      </dl>
+      <t>A reader <bcp14>MUST NOT</bcp14> execute any other entry, whatever refers to it and whatever its name or "media_type": not those of "assets/", "data/" or "state/", nor the HTML, SVG or other documents of the archive by way of code inside them. For example, it serves what is not an executable file of "app/" with a media type that is not a script's and with "X-Content-Type-Options: nosniff" <xref target="FETCH"/>, never serves "state/" entries as files of the snapshot, and applies its Content Security Policy to every document it serves.</t>
+    </section>
+  </section>
+
+  <section anchor="x-opening">
+    <name>Opening: The User Decides</name>
+    <ul spacing="normal">
+      <li>A reader <bcp14>MUST</bcp14> open a ".wsnpx" with its application off, showing its pages with their state (<xref target="state"/>), and, when the file has an application, a bar naming it ("name", "version", "description") and each permission it asks for, with its reason, whether it is required and, for "network", the origins; with a control to enable it.</li>
+      <li>The scripts of the application run only after the user enables it. The user accepts all of the permissions or only some. When a required one is refused, the application <bcp14>MUST NOT</bcp14> run; the reader goes on showing the original. An optional one refused does not stop it: the application learns from "info" (<xref target="x-api"/>) what it was granted.</li>
+      <li>A permission the reader does not know is shown as unknown and is not granted; when it is required, the application <bcp14>MUST NOT</bcp14> run.</li>
+      <li>The reader <bcp14>MAY</bcp14> remember the choice for that exact application: the SHA-256 of the bytes of "manifest.json", which covers every file of the original and of the application. Changes of the state do not affect it; for any other change it asks again.</li>
+      <li>A file whose hashes do not match its manifest <bcp14>MUST</bcp14> never run its scripts.</li>
+      <li>The user can turn the application off again at any time.</li>
+      <li>A signature (<xref target="signing"/>), even from a trusted signer, <bcp14>MUST NOT</bcp14> enable the scripts by itself.</li>
+    </ul>
+  </section>
+
+  <section anchor="x-permissions">
+    <name>Permissions</name>
+    <t>With no permission, an application runs offline, reads the data of the file, changes it in the state, asks the user to pick files of theirs and prints (<xref target="x-api"/>). It can ask for:</t>
+    <table anchor="ex-table-permissions">
+      <name>Permissions</name>
+      <thead>
+        <tr><th>Permission</th><th>What the reader grants</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>storage</td><td>keep data between openings in the reader's own store, outside the file, through "storage.*" (<xref target="stored-data"/>)</td></tr>
+        <tr><td>save</td><td>ask the reader to write the state into the file ("save"), after the user confirms; without it the state is written only when the user asks the reader to</td></tr>
+        <tr><td>download</td><td>offer files to the user ("download"), who chooses where to save them</td></tr>
+        <tr><td>clipboard</td><td>write text to the clipboard, only in answer to an action of the user</td></tr>
+        <tr><td>network</td><td>contact the origins of its "origins", and only those ("connect-src"); never to load code</td></tr>
+      </tbody>
+    </table>
+    <t>A reader grants only the permissions it knows and the user accepted; the others are refused.</t>
+  </section>
+
+  <section anchor="x-api">
+    <name>The Reader API</name>
+    <t>The application runs in a sandboxed frame without "allow-same-origin", so it has no storage of its own. It asks the reader with "window.parent.postMessage", and the reader answers the same way. Both use the target origin "*", since the frame's origin is opaque, so each side <bcp14>MUST</bcp14> check which window a message comes from.</t>
+    <figure anchor="ex-figure-api">
+      <name>A Request and Its Possible Answers</name>
+      <sourcecode type="javascript"><![CDATA[
+// request
+{ wsnpx: 1, id: 7, call: 'storage.get', args: { key: 'notes' } }
+
+// answer
+{ wsnpx: 1, id: 7, result: { value: 'buy milk' } }
+
+// answer, on error
+{ wsnpx: 1, id: 7, error: 'not allowed' }
+]]></sourcecode>
+    </figure>
+    <t>"id" is a number or a string the application chooses, which the answer repeats. "error" is one of "unknown call", "bad request", "not allowed", "not found", "too large" and "failed".</t>
+    <table anchor="ex-table-calls">
+      <name>Calls of the Reader API</name>
+      <thead>
+        <tr><th>Call and arguments</th><th>Result</th><th>Permission</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>info</td><td>{ reader, version, permissions, calls }: the reader's name and version, the names of the permissions granted, the names of the calls it answers</td><td>none</td></tr>
+        <tr><td>data.list</td><td>{ files: [{ path, bytes, media_type, written }] }: the files under "data/" and those the application wrote ("written" true)</td><td>none</td></tr>
+        <tr><td>data.read { path, type }</td><td>{ text }, or { bytes } when "type" is "bytes": the file as "data.write" left it, else as it is in the archive</td><td>none</td></tr>
+        <tr><td>data.write { path, text } or { path, bytes }</td><td>{}: changes the state in memory (<xref target="state-data"/>)</td><td>none</td></tr>
+        <tr><td>file.open { accept, multiple }</td><td>{ files: [{ name, media_type, bytes }] }: the files the user picked, [] when none</td><td>none</td></tr>
+        <tr><td>print</td><td>{}: the reader prints the page shown, through a dialog the user confirms</td><td>none</td></tr>
+        <tr><td>save</td><td>{ saved }: true when the user confirmed and the file was written</td><td>"save"</td></tr>
+        <tr><td>storage.get { key }</td><td>{ value }, null when there is none</td><td>"storage"</td></tr>
+        <tr><td>storage.set { key, value }, storage.remove { key }</td><td>{}</td><td>"storage"</td></tr>
+        <tr><td>download { name, media_type, text } or { name, media_type, bytes }</td><td>{ saved }</td><td>"download"</td></tr>
+        <tr><td>clipboard.write { text }</td><td>{}</td><td>"clipboard"</td></tr>
+      </tbody>
+    </table>
+    <ul spacing="normal">
+      <li>A "path" of "data.*" starts with "data/" and follows <xref target="paths"/>; "data.write" refuses one that differs only in case from a file of "data/" or "state/data/".</li>
+      <li>"accept" (<bcp14>OPTIONAL</bcp14>) is a list of media types or extensions, and "multiple" (<bcp14>OPTIONAL</bcp14>) a boolean. For "file.open" a reader <bcp14>MUST</bcp14> let the user choose in a file dialog and read nothing they did not choose; "name" is the file's name without its folder.</li>
+      <li>Values are anything structured clone accepts <xref target="HTML"/>; "bytes" is a Uint8Array.</li>
+      <li>A reader <bcp14>MUST</bcp14> answer only calls from the frame in which it enabled the application, and refuse calls that need a permission not granted.</li>
+      <li>New calls come in later minor versions; an application calls "info" first and relies only on the calls it lists.</li>
+    </ul>
+  </section>
+
+  <section anchor="x-policy">
+    <name>Security Policy of a ".wsnpx"</name>
+    <t>As in <xref target="readers"/>, with scripts from the file only, and the network opened only to the origins of the "network" permission when it is granted:</t>
+    <sourcecode><![CDATA[
+default-src 'self' data:; script-src 'self';
+style-src 'self' 'unsafe-inline' data:;
+connect-src 'self' <origins of "network", when granted>
+]]></sourcecode>
+    <t>(plus "'wasm-unsafe-eval'" in "script-src" for readers that allow WebAssembly). The frame's sandbox is "allow-scripts", plus "allow-modals" when the reader wants to allow "alert" and "confirm". A reader <bcp14>MUST NOT</bcp14> add "allow-same-origin", "allow-forms", "allow-popups", "allow-top-navigation", "allow-top-navigation-by-user-activation" or "allow-downloads": downloads go through the reader API.</t>
+    <t>The policy does not govern navigation or WebRTC; the rules of <xref target="readers"/> for them are part of this one.</t>
+  </section>
+
+  <section anchor="x-conversion">
+    <name>From One to the Other</name>
+    <dl newline="true" spacing="normal">
+      <dt>Filling in or marking a ".wsnp"</dt>
+      <dd>A ".wsnp" never changes. A reader that saves what the user changed in it makes a ".wsnpx": the same entries, byte for byte, except "mimetype", which takes the ".wsnpx" media type, plus "state/". "manifest.json" and "signature.json" are untouched, so the signature stays valid. Removing "state/" and restoring "mimetype" gives the ".wsnp" again.</dd>
+      <dt>Adding an application</dt>
+      <dd>A program that adds an application to a ".wsnp" changes "mimetype", "format" and "format_version", and adds "app/", "data/" and "app". The manifest changes, so <xref target="resigning"/> applies; the page stays as it was.</dd>
+      <dt>Removing an application</dt>
+      <dd>Removing "app/", "data/", "state/", "app" and the extra pages turns a ".wsnpx" back into a ".wsnp" when what a ".wsnp" requires is there (<xref target="manifest-fields"/>, and one page, "index.html"). <xref target="resigning"/> applies.</dd>
+    </dl>
+  </section>
+
+  <section anchor="state">
+    <name>The State</name>
+    <t>The state is what was changed after the file was made: what the user typed, ticked, chose, highlighted and noted, and the files the application wrote. Only a ".wsnpx" has one, and it is optional. The reader records it with its own code, as it runs the standard behaviours, so recording it needs no permission.</t>
+
+    <section anchor="state-entries">
+      <name>Entries</name>
+      <dl newline="true" spacing="normal">
+        <dt>"state/state.json"</dt>
+        <dd><bcp14>REQUIRED</bcp14> when any entry is under "state/". UTF-8 JSON <xref target="RFC8259"/> of at most 16&nbsp;MiB.</dd>
+        <dt>"state/data/..."</dt>
+        <dd>The files the application wrote (<xref target="state-data"/>).</dd>
+        <dt>"state/signature.json"</dt>
+        <dd><bcp14>OPTIONAL</bcp14>. The signature of the state (<xref target="state-signature"/>).</dd>
+      </dl>
+      <t>A reader ignores other entries under "state/" and members of "state.json" that it does not know.</t>
+    </section>
+
+    <section anchor="state-json">
+      <name>The "state.json" Object</name>
+      <dl newline="true" spacing="normal">
+        <dt>"state_version": string "major.minor"</dt>
+        <dd><bcp14>REQUIRED</bcp14>. "1.0". The rule of <xref target="versions"/> applies.</dd>
+        <dt>"manifest_sha256": string</dt>
+        <dd><bcp14>REQUIRED</bcp14>. The SHA-256 of the bytes of "manifest.json" of this file, in lowercase hex. It binds the state to its original.</dd>
+        <dt>"saved": string, ISO 8601 <xref target="ISO8601"/></dt>
+        <dd><bcp14>OPTIONAL</bcp14>. When the state was written.</dd>
+        <dt>"generator": object { name, version }</dt>
+        <dd><bcp14>OPTIONAL</bcp14>. The program that wrote it.</dd>
+        <dt>"pages": array</dt>
+        <dd><bcp14>REQUIRED</bcp14>. One object for each page with something recorded: "entry" (<bcp14>REQUIRED</bcp14>, the page), and "fields" (<xref target="state-fields"/>), "highlights" and "notes" (<xref target="state-marks"/>), arrays, each <bcp14>OPTIONAL</bcp14>.</dd>
+        <dt>"files": array</dt>
+        <dd><bcp14>REQUIRED</bcp14>. One object for each entry under "state/data/": "path", "media_type", "bytes" and "sha256", all <bcp14>REQUIRED</bcp14>, as in <xref target="manifest-files"/>.</dd>
+      </dl>
+      <figure anchor="ex-figure-state">
+        <name>A "state.json"</name>
+        <sourcecode type="json"><![CDATA[
+{
+  "state_version": "1.0",
+  "manifest_sha256": "5d7a...",
+  "saved": "2026-12-14T10:15:00Z",
+  "generator": { "name": "Example Reader", "version": "2.0.0" },
+  "pages": [{
+    "entry": "index.html",
+    "fields": [
+      { "at": { "tag": "input", "type": "text", "name": "fullname" },
+        "value": "Ana Lima" },
+      { "at": { "tag": "input", "type": "radio",
+                "name": "q1", "value": "yes" },
+        "checked": true },
+      { "at": { "tag": "select", "id": "country" },
+        "selected": [2] },
+      { "at": { "tag": "textarea", "index": 1, "frame": [0] },
+        "value": "Done." }
+    ],
+    "highlights": [
+      { "id": "h1", "start": 1204, "exact": "the old town",
+        "prefix": "harbor and ", "suffix": ".",
+        "color": "yellow", "note": "Ask about this." }
+    ],
+    "notes": [
+      { "id": "n1", "text": "Read again on Friday." }
+    ]
+  }],
+  "files": [
+    { "path": "state/data/answers.json",
+      "media_type": "application/json",
+      "bytes": 27, "sha256": "b90c..." }
+  ]
+}
+]]></sourcecode>
+      </figure>
+    </section>
+
+    <section anchor="state-fields">
+      <name>Form Fields</name>
+      <t>The fields recorded are "input" elements (except those of type "password", "file", "hidden", "button", "submit", "reset" and "image"), "textarea" and "select" elements, and other elements whose "role" is "checkbox", "switch" or "radio". A field is recorded when its state differs from the one it has in the page as saved in the file. A writer of state <bcp14>MUST NOT</bcp14> record a password or a chosen file, and <bcp14>SHOULD NOT</bcp14> record a field whose "autocomplete" attribute asks for a password, a one-time code or payment card data.</t>
+      <t>Each object of "fields" has "at", which says where the field is, and exactly one of:</t>
+      <dl newline="false" spacing="normal">
+        <dt>"value":</dt><dd>string, the content of a text-like "input" or of a "textarea".</dd>
+        <dt>"checked":</dt><dd>boolean, for a check box, a radio button or an element with one of the roles above.</dd>
+        <dt>"selected":</dt><dd>array of the positions (from 0) of the chosen "option" elements of a "select".</dd>
+      </dl>
+      <t>"at" is an object with these members:</t>
+      <dl newline="false" spacing="normal">
+        <dt>"tag":</dt><dd><bcp14>REQUIRED</bcp14>. The element's local name, in lower case.</dd>
+        <dt>"type":</dt><dd><bcp14>REQUIRED</bcp14> for an "input": its type ("text" when it has none).</dd>
+        <dt>"role":</dt><dd><bcp14>REQUIRED</bcp14> for an element recorded because of its role.</dd>
+        <dt>"id":</dt><dd>the element's "id"; a writer gives it when the element has one.</dd>
+        <dt>"name":</dt><dd>its "name"; given when it has one and there is no "id".</dd>
+        <dt>"value":</dt><dd>for a check box or radio button located by name: its "value" attribute ("on" when it has none).</dd>
+        <dt>"index":</dt><dd>which of the elements that match the other members, from 0 (default 0).</dd>
+        <dt>"frame":</dt><dd>for a field inside frames saved inline: the positions (from 0) of the "iframe" elements to go through, among the "iframe" elements of each document.</dd>
+      </dl>
+      <t>To find the field, a reader takes the page, goes into the frames of "frame", takes the elements, in document order, whose local name is "tag" and whose type and role are those given; keeps those with the "id" given, or else with the "name" (and "value") given; and takes the one at "index".</t>
+      <t>A reader <bcp14>MUST</bcp14> apply the fields after the page has loaded, in the order of the array, setting the DOM property (for a role, activating the element when "aria-checked" differs) and then dispatching "input" and "change" events, so that the standard behaviours show what depends on an answer before the next field is looked for. A field that is not found is left out, <bcp14>MUST</bcp14> be kept when the state is saved again, and the user <bcp14>SHOULD</bcp14> be told that part of the state could not be placed. Every string of the state is text: a reader <bcp14>MUST NOT</bcp14> treat any of it as HTML, CSS, script or an address to load.</t>
+      <t>While an application with "own_fields" true runs, the reader neither records nor applies fields, and keeps those already in the state.</t>
+    </section>
+
+    <section anchor="state-marks">
+      <name>Highlights and Notes</name>
+      <t>The text of a page is the data of the text nodes of its body, in document order, joined, leaving out those inside "script", "style", "noscript" and "template" elements. Positions in it are counted in UTF-16 code units, as the DOM does.</t>
+      <t>An object of "highlights" marks a passage of that text:</t>
+      <dl newline="false" spacing="normal">
+        <dt>"id":</dt><dd><bcp14>REQUIRED</bcp14>, a string, unique in the page's list.</dd>
+        <dt>"exact":</dt><dd><bcp14>REQUIRED</bcp14>, the passage.</dd>
+        <dt>"start":</dt><dd><bcp14>REQUIRED</bcp14>, its position.</dd>
+        <dt>"prefix", "suffix":</dt><dd><bcp14>REQUIRED</bcp14>, the text just before and after it, at most 32 code units each ("" at an end of the text).</dd>
+        <dt>"color":</dt><dd><bcp14>OPTIONAL</bcp14>, "yellow" (the default), "green", "blue" or "pink".</dd>
+        <dt>"note":</dt><dd><bcp14>OPTIONAL</bcp14>, a string about the passage.</dd>
+        <dt>"frame":</dt><dd><bcp14>OPTIONAL</bcp14>, as in <xref target="state-fields"/>.</dd>
+      </dl>
+      <t>The passage is the one at "start" when the text there is "exact", with "prefix" before and "suffix" after it; else the only place where the three follow each other; else the highlight is not placed. An object of "notes" is a note about the page as a whole: "id" and "text", both <bcp14>REQUIRED</bcp14> strings.</t>
+      <t>A reader <bcp14>MAY</bcp14> offer highlighting and notes. One that does not show them, or cannot place one, <bcp14>MUST</bcp14> keep them when it saves the state.</t>
+    </section>
+
+    <section anchor="state-data">
+      <name>Data Written by an Application</name>
+      <t>"data/" belongs to the original and never changes through use. What "data.write" gets for the path "data/x" is kept in the state as the entry "state/data/x", listed in the "files" of "state.json", and "data.read" then returns it instead of the file of "data/". It reaches the file when the state is saved. "data.write" fails with "too large" when the file would break a limit of <xref target="container"/>. A reader <bcp14>MUST NOT</bcp14> serve an entry under "state/" as a file of the page.</t>
+    </section>
+
+    <section anchor="state-validation">
+      <name>Checking the State</name>
+      <t>Before it applies any part of the state, a reader <bcp14>MUST</bcp14> check that:</t>
+      <ol spacing="normal" type="S%d" anchor="state-steps">
+        <li>"state/state.json" is present, at most 16&nbsp;MiB, valid JSON with a major "state_version" the reader knows and the required members with the right types.</li>
+        <li>"manifest_sha256" is the SHA-256 of "manifest.json".</li>
+        <li>Every entry under "state/data/" is listed in "files", and every file listed is there, with the same size and SHA-256.</li>
+        <li>"state/signature.json", if present, checks (<xref target="state-signature"/>).</li>
+      </ol>
+      <t>When a check fails, the reader <bcp14>MUST NOT</bcp14> apply any of the state or give it to the application, and <bcp14>MUST</bcp14> tell the user that the saved changes are damaged or belong to another file. It <bcp14>MUST</bcp14> still open the original: a bad state never makes the original or its signature invalid. It <bcp14>MUST NOT</bcp14> discard or overwrite that state without the user's consent. The rules for entry names and the limits of <xref target="container"/> hold for every entry of the archive, those of "state/" included, and a file that breaks them is refused.</t>
+    </section>
+
+    <section anchor="state-signature">
+      <name>Signing the State</name>
+      <t>A state <bcp14>MAY</bcp14> be signed. "state/signature.json" is the object of <xref target="signature-file"/> with "signed" "state/state.json" and, in place of "manifest_sha256", "state_sha256", the SHA-256 of the bytes of "state.json"; "signature" is made over those bytes. It is checked as in <xref target="checking"/>, with "state.json" in place of the manifest and "state_sha256" in place of "manifest_sha256". Since "state.json" holds the hashes of the written files and of the manifest, the signature says that this key saved this state for this original. The signer of a state need not be the signer of the original: a reader shows them apart. A program that changes the state <bcp14>MUST NOT</bcp14> keep the old "state/signature.json".</t>
+    </section>
+
+    <section anchor="state-writing">
+      <name>Writing and Sharing</name>
+      <ul spacing="normal">
+        <li>A reader <bcp14>MUST NOT</bcp14> write the state into a file unless the user asked for it, confirmed it or turned on automatic saving.</li>
+        <li>A program that saves the state <bcp14>MUST NOT</bcp14> change the bytes of "manifest.json", "signature.json" or any entry listed in "files".</li>
+        <li>It <bcp14>MUST</bcp14> write an archive that holds only the current entries: no byte of an earlier state may remain in the file, for instance in an entry that was only dropped from the ZIP's central directory.</li>
+        <li>So the original can always be taken out as it was, without rewriting anything that is signed or hashed: every entry outside "state/" has the content it had before any state was saved, "manifest.json" and "signature.json" byte for byte. The one entry that differs between a filled-in ".wsnp" and the ".wsnp" it came from is "mimetype", which neither the manifest nor the signature covers.</li>
+        <li>A program that can save or share a ".wsnpx" that has state <bcp14>MUST</bcp14> offer to share the original only: a copy with no entry under "state/" and, when the manifest's "format" is "wsnp", with the ".wsnp" media type in "mimetype". The original's signature stays valid. The same rule about remaining bytes applies to the copy.</li>
+        <li>It <bcp14>SHOULD</bcp14> tell the user, before a file with state is shared, that it holds what was typed and written.</li>
+        <li>A program that writes a file again with another "manifest.json" (an update of an application) <bcp14>MAY</bcp14> keep the state: it then writes the new "manifest_sha256" in "state.json", removes "state/signature.json" and tells the user.</li>
+      </ul>
+    </section>
+  </section>
+
+  <section anchor="stored-data">
+    <name>Application Identity and Stored Data</name>
+    <t>What "storage.*" keeps is held by the reader, not in the file, and a reader <bcp14>MUST</bcp14> give it only to an application with the same identity:</t>
+    <ul spacing="normal">
+      <li>for a file whose "signature.json" checks: the pair of "app.id" and the signer's fingerprint (<xref target="signer"/>). A newer version of a signed application, signed with the same key, keeps its data;</li>
+      <li>for an unsigned file: the SHA-256 of the bytes of its "manifest.json". The data belongs to that file only, so another file with the same name or "app.id" cannot read it.</li>
+    </ul>
+    <t>Here "that file" is every file with the same "manifest.json", and so, by its hashes, the same original and application. Saving, replacing or removing the state, renaming the file, compressing it again or protecting it with a password keeps the identity. A hash of the whole archive would not, and a reader <bcp14>MUST NOT</bcp14> use one.</t>
+    <t>A signature of the state plays no part in the identity. A reader <bcp14>SHOULD</bcp14> let the user see and delete what is stored, and <bcp14>MAY</bcp14> limit its size, answering "too large".</t>
+  </section>
+</section>
+
+<section anchor="password">
+  <name>Password Protection</name>
+  <t>A ".wsnp" or a ".wsnpx" can be protected with a password, like an encrypted PDF, so it can be sent to someone and read only by who knows the password. Only standard algorithms available in every browser (Web Crypto <xref target="WEBCRYPTO"/>) and in Node.js are used, so any reader can do it without a library.</t>
+
+  <section anchor="protected-layout">
+    <name>Layout of a Protected File</name>
+    <t>A protected file is still a ZIP, still of the same profile, and still starts with the same "mimetype" entry. It holds exactly three entries, in this order, all stored:</t>
+    <ol spacing="normal">
+      <li>"mimetype", as in <xref target="identification"/>;</li>
+      <li>"encryption.json", readable, with the parameters only (<xref target="ex-figure-encryption"/>);</li>
+      <li>"_wsnp/encrypted": the <em>whole open file</em> (its own "mimetype", manifest, pages, files and, in a ".wsnpx", state), encrypted. Decrypting it gives back an ordinary open file of the same media type, to which everything else in this document applies.</li>
+    </ol>
+    <figure anchor="ex-figure-encryption">
+      <name>An "encryption.json"</name>
+      <sourcecode type="json"><![CDATA[
+{
+  "encryption_version": "1.0",
+  "kdf": {
+    "name": "PBKDF2",
+    "hash": "SHA-256",
+    "iterations": 600000,
+    "salt": "<16 bytes, base64>"
+  },
+  "cipher": {
+    "name": "AES-256-GCM",
+    "chunk_size": 1048576,
+    "nonce_prefix": "<8 bytes, base64>"
+  },
+  "payload": "_wsnp/encrypted",
+  "payload_bytes": 1532871
+}
+]]></sourcecode>
+    </figure>
+  </section>
+
+  <section anchor="encryption">
+    <name>Encryption</name>
+    <dl newline="false" spacing="normal">
+      <dt>Key:</dt>
+      <dd>PBKDF2 <xref target="RFC8018"/> with SHA-256 over the password (UTF-8, Unicode Normalization Form C <xref target="UAX15"/>), the random 16-byte "salt" and "iterations" rounds, giving a 256-bit AES key. Writers <bcp14>MUST</bcp14> use at least 600&nbsp;000 rounds (the OWASP figure in 2026 <xref target="OWASP"/>); the number is in the file so it can grow. Writers <bcp14>MUST NOT</bcp14> use more than 10&nbsp;000&nbsp;000. Readers <bcp14>MUST</bcp14> refuse fewer than 100&nbsp;000 or more than 10&nbsp;000&nbsp;000.</dd>
+      <dt>Chunks:</dt>
+      <dd>The open file is cut into chunks of "chunk_size" bytes (1&nbsp;MiB; between 1&nbsp;KiB and 16&nbsp;MiB), the last one shorter (an empty file is one empty chunk). Chunk i (from 0) is encrypted with AES-256-GCM <xref target="SP800-38D"/>, a 128-bit tag, the nonce "nonce_prefix" (8 random bytes) followed by i as a 4-byte big-endian number, and as additional data i (4 bytes, big-endian) followed by one byte, 1 for the last chunk and 0 for the others. "_wsnp/encrypted" is the encrypted chunks one after the other, each "chunk_size + 16" bytes long except the last.</dd>
+      <dt>Integrity:</dt>
+      <dd>Because of the additional data, chunks cannot be reordered, dropped or the file cut short without the reader noticing. "payload_bytes", the size of the open file, is checked after decryption. Before allocating memory for it, a reader <bcp14>MUST</bcp14> also check that the size of "_wsnp/encrypted" is "payload_bytes" plus 16 bytes for each chunk.</dd>
+      <dt>Wrong password:</dt>
+      <dd>A wrong password makes the first chunk fail; readers <bcp14>SHOULD</bcp14> then say "wrong password" rather than "damaged file".</dd>
+    </dl>
+  </section>
+
+  <section anchor="protected-rules">
+    <name>Rules</name>
+    <ul spacing="normal">
+      <li>Nothing about the page is readable in a protected file: title, description, address, preview and file names are all inside the encrypted content. A reader can only say that the file is protected until the password is given.</li>
+      <li>A forgotten password cannot be recovered. Programs that protect files <bcp14>MUST</bcp14> say so, and <bcp14>MUST NOT</bcp14> store the password.</li>
+      <li>A reader that does not support protection <bcp14>MUST</bcp14> say "this snapshot is password-protected", never "broken file".</li>
+      <li>Readers <bcp14>SHOULD</bcp14> decrypt in memory and never write the open content to disk unless the user asks for an unprotected copy.</li>
+    </ul>
+  </section>
+
+  <section anchor="protected-state">
+    <name>State and Protected Files</name>
+    <ul spacing="normal">
+      <li>The state of a protected ".wsnpx" is inside the encrypted content. Each time a protected file is written, to save its state or for any other reason, the writer <bcp14>MUST</bcp14> take a new random "salt" and a new random "nonce_prefix": two writings with the same key and nonces would give away their contents.</li>
+      <li>A reader <bcp14>MUST NOT</bcp14> write the state, or any other content of a protected file, to disk unencrypted, in automatic saving and temporary files too, unless the user asks for an unprotected copy.</li>
+      <li>What an application of a protected file keeps with "storage.*" <bcp14>MUST NOT</bcp14> be stored unencrypted: a reader either refuses the "storage" permission for protected files or encrypts what it stores with a key derived from the password.</li>
+    </ul>
+  </section>
+</section>
+
+<section anchor="readers">
+  <name>Readers and Web Apps</name>
+  <t>A reader, whether a desktop program, an installable web app or a web site, <bcp14>SHOULD</bcp14> read entries straight from the archive by its central directory, without unzipping to disk, and serve each file with the "media_type" of the manifest (subject to <xref target="x-scripts"/>).</t>
+  <t>A reader <bcp14>MUST</bcp14> keep a snapshot inside its own frame:</t>
+  <ul spacing="normal">
+    <li>It shows the page in a sandboxed frame without "allow-same-origin" (or on an origin of its own), so a snapshot can never reach the reader or other snapshots.</li>
+    <li><t>It applies a Content Security Policy that keeps everything inside the snapshot, at least as strict as this one (where "'self'" is wherever the reader serves the snapshot's files from):</t>
+      <sourcecode><![CDATA[
+default-src 'self' data:; script-src 'self';
+style-src 'self' 'unsafe-inline' data:
+]]></sourcecode>
+      <t>A valid ".wsnp" works under it. Since no script of a ".wsnp" may run (<xref target="file-scripts"/>), a reader can narrow "script-src" to its own script, for instance with a nonce.</t>
+    </li>
+    <li>It serves the snapshot's files to the frame with an "Access-Control-Allow-Origin" header <xref target="FETCH"/> that admits the frame's opaque origin ("*" or "null"). Without it, module scripts, web fonts and "fetch" of the snapshot's own files fail there. A reader that serves over HTTP <bcp14>SHOULD</bcp14> use addresses that cannot be guessed, since the header lets other pages read what is at them.</li>
+    <li><t>It blocks every navigation of the frame, and of the frames inside it, to anything that is not a file of the same snapshot, whatever the scheme ("http", "https", "data", "blob", "file", a scheme of the reader's own user interface or any other) and whatever starts it: a script, a "meta" element, a link or a form. A navigation that a script starts is blocked even right after an action of the user. The initial and "srcdoc" documents of frames, and moving to a fragment of the same page, do not leave the snapshot.</t>
+      <t>The Content Security Policy above does not do this, so the reader does it by other means. A desktop reader can cancel the navigation before any request is made. A web page that embeds the frame can set on itself a "frame-src" directive that lists only where the snapshot's files are served from; the blocked frame then shows the browser's error page, and the reader loads the snapshot again. Such a directive still allows the address it lists, which therefore serves the snapshot's files and nothing that records or passes on what it is asked.</t>
+    </li>
+    <li>It <bcp14>MAY</bcp14> open, outside itself, the address of a link ("a" or "area" element) that the user clicks. It <bcp14>MUST NOT</bcp14> open an address because a script navigates, opens a window, clicks a link or asks for it in a message, even right after an action of the user; it opens no scheme but "http", "https" and, if it wishes, "mailto"; and while scripts of the file run, it <bcp14>MUST</bcp14> first show the address and have the user confirm it.</li>
+    <li><t>It <bcp14>MUST</bcp14> block every way for scripts of the file to reach the network that the Content Security Policy does not govern. Navigation is one, above. WebRTC <xref target="WEBRTC"/> is another: a reader <bcp14>MUST NOT</bcp14> let a script of the file cause any WebRTC traffic, that to STUN and TURN servers included, in any frame of the snapshot, those that scripts create included. A reader that cannot block these <bcp14>MUST NOT</bcp14> run the scripts of an application.</t>
+      <t>For WebRTC, one way for a reader that serves the files itself is to have every script file it serves remove the WebRTC constructors of the global object before anything else in it runs; removing them once, from the first document only, does not meet the requirement. The result is what is required, not this way of getting it.</t>
+    </li>
+  </ul>
+  <t>An installable web app can register the file types in its web app manifest <xref target="FILEHANDLING"/>:</t>
+  <sourcecode type="json"><![CDATA[
+{
+  "file_handlers": [{
+    "action": "/open",
+    "accept": {
+      "application/vnd.wsnp+zip": [".wsnp"],
+      "application/vnd.wsnp.x+zip": [".wsnpx"]
+    }
+  }]
+}
+]]></sourcecode>
+  <t>(the second line of "accept" for readers that support ".wsnpx").</t>
+
+  <section anchor="validation">
+    <name>Validation</name>
+    <t>A reader <bcp14>MUST</bcp14> check the following, and refuse the file if any check fails (saying why):</t>
+    <ol spacing="normal" type="1" anchor="validation-steps">
+      <li>It is a ZIP, and its first entry is "mimetype", stored, with no extra field.</li>
+      <li>The media type is application/vnd.wsnp+zip or application/vnd.wsnp.x+zip (a ".wsnpx" is refused as in <xref target="profiles"/> by readers that do not support it; anything else is not a WSNP file).</li>
+      <li>If "encryption.json" is present: the protected layout of <xref target="password"/>, then, with the password, the decrypted file from step 1, whose media type is the same.</li>
+      <li>"manifest.json" is present and valid JSON, "format" is "wsnp" (in a ".wsnpx": "wsnpx" or "wsnp") and the major version of "format_version" is one the reader knows.</li>
+      <li>The required fields are present with the right types (<xref target="manifest"/>; <xref target="x-layout"/> says which are optional in a ".wsnpx"), and "source.url", where there is a "source", is an address.</li>
+      <li>Every entry name follows <xref target="paths"/>; no entry is compressed with another method than stored or DEFLATE; no ZIP-level encryption; the size limits of <xref target="container"/> are kept.</li>
+      <li>Every entry (except "mimetype", "manifest.json", from 1.1 "signature.json", and in a ".wsnpx" the entries under "state/") is listed in "files", and every file listed is present, with the same size, the same SHA-256 and a "media_type".</li>
+      <li>The page ("pages[0].entry") and the "preview", when declared, are present.</li>
+    </ol>
+    <t>If "signature.json" is present (1.1 and later), a reader that knows it <bcp14>MUST</bcp14> also check it as <xref target="signing"/> says, and a file whose signature does not check is <em>not valid</em>. A file with no "signature.json" is valid: every file written before 1.1 is such a file. A reader that knows signatures <bcp14>MUST</bcp14> tell its user that the file is unsigned and that its metadata is not protected, and <bcp14>MUST NOT</bcp14> present it as signed or as coming from a trusted signer.</t>
+    <t>A reader <bcp14>SHOULD</bcp14> also check that no page contains inline script or a reference that would load from the network, and treat a file that fails as unsafe to show with scripts.</t>
+  </section>
+
+  <section anchor="x-validation">
+    <name>Additional Checks for ".wsnpx"</name>
+    <t>For a ".wsnpx", step 8 checks every page of "pages" and "app.entry", and a reader also checks that:</t>
+    <ol spacing="normal" type="1" start="9">
+      <li>in a manifest whose "format" is "wsnpx", "app" is there when any entry is under "app/", and, when there, its members are as <xref target="x-layout"/> says, those of each permission included.</li>
+      <li>Every script the pages load is a file of the archive, listed in "files", under "app/" or "_wsnp/"; none comes from elsewhere, not even with the "network" permission.</li>
+    </ol>
+    <t>The state is checked apart (<xref target="state-validation"/>) and never makes the file invalid.</t>
+  </section>
+</section>
+
+<section anchor="versions">
+  <name>Versions</name>
+  <t>"format_version" is "major.minor". A reader opens any file whose major version it knows and ignores fields and entries it does not know; a new minor version only adds. A new major version may change anything, and readers refuse majors they do not know. "encryption_version" follows the same rule for <xref target="password"/>, and "state_version" for <xref target="state"/>.</t>
+  <t>Version 1.1 adds the signature of <xref target="signing"/> and nothing else. Version 1.2 is the manifest of a ".wsnpx" as this document defines it (<xref target="profiles"/>). A ".wsnp" stays at 1.0 or 1.1, and every ".wsnp" file that was valid before is still valid. A new standard behaviour (<xref target="behaviour-set"/>), the optional member "behaviors", the attribute of the basic actions (<xref target="basic-actions"/>) and the entries under "_wsnp/original/" (<xref target="upgrading"/>) need no new version, since a reader ignores what it does not know. Possible additions in a later 1.x: several pages in ".wsnp", text extracted for search, workers for applications.</t>
+</section>
+
+<section anchor="signing">
+  <name>Signing the Manifest (1.1)</name>
+  <t>The hashes of <xref target="manifest"/> protect the files, but a ".wsnp" is a ZIP: anyone can unzip it, change the manifest (its title, the address the page came from, the date) and zip it again, and nothing in the file tells. A signature does, because it can be made only by someone who holds a key that is not in the file. The design, the reasons and what it does not cover are in <xref target="SIGNING-DESIGN"/>.</t>
+
+  <section anchor="signature-file">
+    <name>The File</name>
+    <t>"signature.json" is at the root, beside "manifest.json", and like "manifest.json" it is <em>not listed in "files"</em> (it signs the manifest that would list it). It is UTF-8 JSON:</t>
+    <figure anchor="ex-figure-signature">
+      <name>A "signature.json"</name>
+      <sourcecode type="json"><![CDATA[
+=============== NOTE: '\' line wrapping per RFC 8792 ================
+
+{
+  "signature_version": "1.0",
+  "algorithm": "Ed25519",
+  "public_key": "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+  "signed": "manifest.json",
+  "manifest_sha256": "5d7ad4fd156257bf10d2772ee5a6c2f4\
+    1e7cb835e0732c3d3fc0f7e765db9c60",
+  "signature": "wVPgpLe7+q5VYI58HQ2USJbELBdfrPo1hkQzauk0lzTLLo5V\
+    0jL/2fumEDdo+rjgdFKAf6SM5Bei8Tx7VY33AA=="
+}
+]]></sourcecode>
+    </figure>
+    <dl newline="true" spacing="normal">
+      <dt>"signature_version"</dt>
+      <dd>"1.0".</dd>
+      <dt>"algorithm"</dt>
+      <dd>"Ed25519" <xref target="RFC8032"/> (the key is 32 bytes, the signature 64) or "ECDSA-P256-SHA256" <xref target="FIPS186-5"/> (the key is the 65-byte uncompressed point, the signature the 64 bytes r || s that Web Crypto gives).</dd>
+      <dt>"public_key"</dt>
+      <dd>The writer's public key, raw, in base64 <xref target="RFC4648"/>.</dd>
+      <dt>"signed"</dt>
+      <dd>Always "manifest.json".</dd>
+      <dt>"manifest_sha256"</dt>
+      <dd>The SHA-256 of the exact bytes of "manifest.json" that were signed, in hex: a reader says "the manifest was edited" from this before it checks the signature.</dd>
+      <dt>"signature"</dt>
+      <dd>The signature over the exact bytes of "manifest.json" as stored in the archive (for ECDSA, over their SHA-256), in base64.</dd>
+    </dl>
+    <t>Because the manifest holds the SHA-256 of every other file, the signature covers the whole archive. The signature is made <em>after</em> the manifest is final: any later change to the manifest's bytes, even of spacing, breaks it. In a protected file (<xref target="password"/>) "signature.json" is inside the encrypted content, part of the open file.</t>
+  </section>
+
+  <section anchor="signer">
+    <name>The Signer</name>
+    <t>The signer is identified by the <em>fingerprint</em>: the SHA-256 of the raw public key, in lowercase hex. To show it to people, the first 128 bits, in groups of four hex digits, upper case: "5647-5AA7-5463-474C-0285-DF5D-BF2B-CAB7". A fingerprint says <em>which key</em> signed, not who the person is: a reader keeps the fingerprints its user has chosen to trust (trust on first use) and tells a key it does not know from one it does.</t>
+    <t>A writer <bcp14>SHOULD</bcp14> make its key with the private part not extractable (Web Crypto "extractable: false") and keep it in its own storage, and <bcp14>MUST NOT</bcp14> write the private key into any file.</t>
+  </section>
+
+  <section anchor="checking">
+    <name>Checking</name>
+    <t>A reader that knows 1.1:</t>
+    <ol spacing="normal">
+      <li>finds no "signature.json": the file is <em>unsigned</em> (valid; the metadata is not protected);</li>
+      <li>cannot read it (not JSON, a field missing, a "signed" other than "manifest.json", a key or a signature of the wrong size, bytes that are not base64): <em>not valid</em>;</li>
+      <li>does not know the "algorithm": <em>not valid</em> (a reader cannot tell a signature it cannot check from one that would fail);</li>
+      <li>finds that the SHA-256 of "manifest.json" is not "manifest_sha256": <em>not valid</em>, the manifest was edited after it was signed;</li>
+      <li>finds that the signature does not check with "public_key": <em>not valid</em>;</li>
+      <li>otherwise the file is <em>signed</em> by that fingerprint, and the manifest is what they signed.</li>
+    </ol>
+  </section>
+
+  <section anchor="known-answer">
+    <name>Known Answer</name>
+    <t>An implementation can check itself against this: the Ed25519 key made from the seed 00 01 02 ... 1f (32 bytes) signs the manifest bytes of <xref target="ex-figure-known"/> followed by a line feed (0a), and gives exactly the "public_key", "manifest_sha256" and "signature" of <xref target="ex-figure-signature"/>.</t>
+    <figure anchor="ex-figure-known">
+      <name>Signed Bytes, Without the Final Line Feed</name>
+      <sourcecode><![CDATA[
+=============== NOTE: '\' line wrapping per RFC 8792 ================
+
+{"format":"wsnp","format_version":"1.1","title":"Known answer"\
+}
+]]></sourcecode>
+    </figure>
+    <t>The fingerprint of that key is:</t>
+    <sourcecode><![CDATA[
+56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c
+]]></sourcecode>
+    <t>(Ed25519 is deterministic: the same key and bytes always give the same signature.)</t>
+  </section>
+
+  <section anchor="resigning">
+    <name>Changing a Signed File</name>
+    <t>A signature holds for one exact "manifest.json". A program that writes a signed file again with another manifest (an update of an application, or a conversion of <xref target="x-conversion"/> that changes it) <bcp14>MUST NOT</bcp14> keep the old "signature.json" as the signature of the file. It either signs the new manifest with its own key or writes the file unsigned, with "format_version" "1.0" (or "1.2" when "format" is "wsnpx"), and it <bcp14>MUST</bcp14> tell the user that the original signature no longer signs the file. An upgrade (<xref target="upgrading"/>) always signs, and keeps a copy of the earlier manifest and signature as a record. Saving the state of a ".wsnpx" does not change the manifest, so its signature stays (<xref target="state-writing"/>). The state has a signature of its own (<xref target="state-signature"/>).</t>
+  </section>
+
+  <section anchor="upgrading">
+    <name>Upgrading a Snapshot</name>
+    <t>A tool upgrades a snapshot when it writes the same captured page again with what a newer writer would put in it, such as new scripts for the standard behaviours or new recorded options (<xref target="behaviour-set"/>). The manifest changes, so the signature the file had no longer signs it. What it had is kept as a record, in two entries:</t>
+    <dl newline="true" spacing="normal">
+      <dt>"_wsnp/original/manifest.json"</dt>
+      <dd>The "manifest.json" of the file before it was first upgraded, byte for byte.</dd>
+      <dt>"_wsnp/original/signature.json"</dt>
+      <dd>Its "signature.json", byte for byte; there only when the file had one.</dd>
+    </dl>
+    <t>A tool that upgrades a snapshot:</t>
+    <ul spacing="normal">
+      <li><bcp14>MUST NOT</bcp14> upgrade a file that does not verify: the file has to pass the checks of <xref target="validation"/> and, when it has a "signature.json", that signature has to check (<xref target="checking"/>). An unsigned file that passes those checks verifies.</li>
+      <li><bcp14>MUST NOT</bcp14> upgrade a ".wsnpx" that has an application (a manifest whose "format" is "wsnpx" and that has an "app"): what an application stored is tied to its signer (<xref target="stored-data"/>), and the tool's key would change that identity and could give the application what another one with the same "app.id" stored.</li>
+      <li>On the first upgrade, that of a file with no "_wsnp/original/manifest.json", <bcp14>MUST</bcp14> store the two entries above from the file's own manifest and signature, and remove a "_wsnp/original/signature.json" that is not that signature.</li>
+      <li>On a later upgrade, <bcp14>MUST</bcp14> keep both as they are: the manifest and signature of an earlier upgrade do not take their place. Any other program that writes the file again (<xref target="x-conversion"/>) <bcp14>MUST</bcp14> keep them too.</li>
+      <li><bcp14>MUST</bcp14> list them in "files" of the new manifest like any other file, with the "media_type" "application/json" and the "source" "generated".</li>
+      <li><bcp14>MUST</bcp14> sign the new manifest with its own key, with "format_version" "1.1" (or "1.2" when "format" is "wsnpx"), and <bcp14>MUST</bcp14> tell the user that the file is now signed with that key and no longer with any it had before.</li>
+    </ul>
+    <t>The new manifest still describes the capture: "created" and "source" do not change, and "generator" names the tool. A state is carried over, or not, as <xref target="state-writing"/> says.</t>
+    <t>Only the "manifest.json" and "signature.json" at the root describe and sign a file. The two under "_wsnp/original/" are ordinary files: step 7 of the checklist of <xref target="validation"/> lists and checks them like any other, and nothing in them changes how the file is validated, shown or served.</t>
+    <t>A reader <bcp14>MAY</bcp14> report two things from them:</t>
+    <ul spacing="normal">
+      <li>who signed the original: the fingerprint (<xref target="signer"/>), only when "_wsnp/original/signature.json" checks as <xref target="checking"/> says, with the bytes of "_wsnp/original/manifest.json" in the place of those of "manifest.json" (its "signed" member still reads "manifest.json");</li>
+      <li>which files still have the hash the original manifest records: those whose "path" it lists in "files" with the "sha256" of the bytes the file has now.</li>
+    </ul>
+    <t>It <bcp14>MUST NOT</bcp14> claim more. The original manifest vouches only for those files, and it can be copied, with its signature, into an unrelated archive: it says nothing about the other files or about the new manifest, and not that whoever signed it made, saw or approved this file. A reader <bcp14>MUST NOT</bcp14> present that signer as the signer of this file. When the earlier signature is absent or does not check, a reader names no signer of the original: the record is then only what whoever wrote the new file put in it. A record that cannot be read or does not check does not make the file invalid: a file is valid or not by its own manifest and signature.</t>
+  </section>
+</section>
+
+<section anchor="security">
+  <name>Security Considerations</name>
+
+  <section anchor="security-content">
+    <name>Untrusted Content</name>
+    <t>A WSNP file received from someone else is untrusted input. The protections of this document are the path rules (<xref target="paths"/>), which keep entry names inside the folder they are unzipped into; the removal of the original page's scripts (<xref target="page"/>); the rule that a reader runs no script of a ".wsnp" (<xref target="file-scripts"/>); the isolation of <xref target="readers"/>; the validation of <xref target="validation"/>; and, for ".wsnpx", scripts that stay off until the user enables them (<xref target="x-opening"/>).</t>
+    <t>Standard behaviours and basic actions let whoever wrote a file change what is shown after a click. They move and show only what the file already holds, under the same sandbox and policy, and a signature covers that content; but what is on screen after a click need not be what was on screen when the page was captured.</t>
+    <t>A ".wsnp" unzipped and opened in a browser is outside the reader's sandbox and policy, and the scripts it carries then run like those of any local page. The size limits of <xref target="container"/> bound what an archive can expand to, but that bound is still large, so implementations need to read entries as streams where they can.</t>
+  </section>
+
+  <section anchor="security-integrity">
+    <name>Integrity and Signatures</name>
+    <t>The hashes in the manifest detect changes to files only as long as the manifest itself is not changed. A signature protects against editing, not against a dishonest writer: it says that a key with a given fingerprint signed exactly this manifest, not who the person is, nor that the page was true when it was captured.</t>
+    <t>Anyone can edit a file and sign it again with a key of their own; the result verifies, with another fingerprint. Anyone can also remove "signature.json" and set "format_version" back to "1.0"; the result is a valid unsigned file. The format cannot prevent this while unsigned files remain valid, which they do so that files written before 1.1 still open. Readers therefore show who signed a file, or that it is unsigned (<xref target="validation"/>), and a user who expects a file from a known signer needs to treat an unsigned copy as altered. A signature does not protect against software able to make the writer sign arbitrary content, nor against a page faked before it was captured.</t>
+    <t>The signature of the manifest says nothing about the state. The hashes in "state.json" find damage, not a change made on purpose: anyone can change an unsigned state, and can remove a state or its signature, leaving a file whose original still checks. A reader therefore never shows state as covered by the signature of the original.</t>
+    <t>An upgraded file (<xref target="upgrading"/>) carries the manifest it had before and, perhaps, its signature. The pair still checks wherever it is copied, so anyone can put it in an unrelated archive and sign that archive with a key of their own. It vouches for the files whose bytes match its hashes and for nothing else: a matching logo says nothing about the page, and as an upgrade commonly writes "index.html" again, the page itself may well not match.</t>
+    <t>The new signature says only that the tool's key signed the file. A file whose signature was removed, after being altered or not, verifies as unsigned, and a tool can upgrade it: it comes out signed with the tool's key, with a record that names no signer. A user who trusts the key of an upgrading tool therefore does not learn from it that the content is that of a capture.</t>
+  </section>
+
+  <section anchor="security-password">
+    <name>Password Protection</name>
+    <t>The protection is only as strong as the password. "encryption.json" and the size of the encrypted payload are readable without the password. The number of PBKDF2 iterations is read from the file, so <xref target="encryption"/> bounds it on both sides: too few weakens the key, and too many would make a reader spend a long time deriving it. A ".wsnpx" that is saved often is encrypted often; <xref target="protected-state"/> requires new random values each time.</t>
+  </section>
+
+  <section anchor="security-privacy">
+    <name>Privacy</name>
+    <t>A snapshot holds what was on screen, including anything personal the page showed, and the manifest records the page's address, the capture time and the size of the browser window. The same writer key is in every file it signs, so whoever holds several files can tell that they came from one installation. The same is true of the key that signs a state.</t>
+    <t>An upgraded file (<xref target="upgrading"/>) keeps the manifest it had before, with the page's address and the list of its files and where they came from, those the upgrade changed or left out included, and the signature, which shows the key that signed it then.</t>
+    <t>The state of a ".wsnpx" holds what its user typed, marked and noted, and sharing the file shares it. That is why a program offers to share the original only and warns before a file with state is shared, and why saving leaves no bytes of earlier states in the file (<xref target="state-writing"/>). What an application keeps with "storage.*" stays in the reader and is not in the file.</t>
+  </section>
+
+  <section anchor="security-network">
+    <name>Scripts and the Network</name>
+    <t>The scripts of an application see what the user types into it, and what they read may be worth sending away. A Content Security Policy limits what a page loads and connects to; it is not a complete barrier against sending data. <xref target="readers"/> therefore requires a reader to block navigation out of the snapshot and WebRTC traffic as well, and to block any other way past the policy that it learns of; browsers change, and a reader needs to check these rules against each engine it runs on. Name lookups that a browser makes ahead of use can carry data in the name looked up: a reader <bcp14>SHOULD</bcp14> turn prefetching off where it can.</t>
+    <t>Granting "network" lets an application send anything it sees to the origins listed, so a reader shows them. The "name", "description" and "reason" strings are written by the author of the file and prove nothing: a reader shows them as what the file says, apart from its own words, and as text only.</t>
+  </section>
+
+  <section anchor="security-state">
+    <name>State and Stored Data</name>
+    <t>The state is input from whoever had the file last. A reader applies it through the DOM as text and values only (<xref target="state-fields"/>), and an application treats what "data.read" returns as untrusted: an application that puts it into its page as markup, or uses it as an address, can be turned against its user by a changed file.</t>
+    <t>Stored data is tied to a signing key or to one file (<xref target="stored-data"/>), so that a file cannot reach another application's data by taking its name or identifier. The identifier alone protects nothing.</t>
+  </section>
+</section>
+
+<section anchor="iana">
+  <name>IANA Considerations</name>
+  <t>This document requests the registration of two media types in the vendor tree, following <xref target="RFC6838"/>. Both use the "+zip" structured syntax suffix <xref target="RFC6839"/>. Neither is registered yet. It also requests a new registry (<xref target="iana-behaviours"/>).</t>
+
+  <section anchor="iana-wsnp">
+    <name>application/vnd.wsnp+zip</name>
+    <dl newline="false" spacing="compact">
+      <dt>Type name:</dt><dd>application</dd>
+      <dt>Subtype name:</dt><dd>vnd.wsnp+zip</dd>
+      <dt>Required parameters:</dt><dd>N/A</dd>
+      <dt>Optional parameters:</dt><dd>N/A</dd>
+      <dt>Encoding considerations:</dt><dd>binary</dd>
+      <dt>Security considerations:</dt><dd>see <xref target="security"/> of this document</dd>
+      <dt>Interoperability considerations:</dt><dd>see Sections <xref target="container" format="counter"/> and <xref target="versions" format="counter"/> of this document</dd>
+      <dt>Published specification:</dt><dd>this document</dd>
+      <dt>Applications that use this media type:</dt><dd>PageKeep (writer), WSNP Viewer (reader)</dd>
+      <dt>Fragment identifier considerations:</dt><dd>N/A</dd>
+      <dt>Additional information:</dt>
+      <dd>
+        <dl newline="false" spacing="compact">
+          <dt>Deprecated alias names for this type:</dt><dd>N/A</dd>
+          <dt>Magic number(s):</dt><dd>50 4B 03 04 at offset 0, "mimetype" at offset 30, "application/vnd.wsnp+zip" at offset 38</dd>
+          <dt>File extension(s):</dt><dd>.wsnp</dd>
+          <dt>Macintosh file type code(s):</dt><dd>N/A</dd>
+        </dl>
+      </dd>
+      <dt>Person and email address to contact for further information:</dt><dd>Anderson Santos &lt;asantos35@gmail.com&gt;</dd>
+      <dt>Intended usage:</dt><dd>COMMON</dd>
+      <dt>Restrictions on usage:</dt><dd>N/A</dd>
+      <dt>Author:</dt><dd>Anderson Santos</dd>
+      <dt>Change controller:</dt><dd>Anderson Santos</dd>
+    </dl>
+  </section>
+
+  <section anchor="iana-wsnpx">
+    <name>application/vnd.wsnp.x+zip</name>
+    <dl newline="false" spacing="compact">
+      <dt>Type name:</dt><dd>application</dd>
+      <dt>Subtype name:</dt><dd>vnd.wsnp.x+zip</dd>
+      <dt>Required parameters:</dt><dd>N/A</dd>
+      <dt>Optional parameters:</dt><dd>N/A</dd>
+      <dt>Encoding considerations:</dt><dd>binary</dd>
+      <dt>Security considerations:</dt><dd>this type may carry executable content, and data its user typed; see Sections <xref target="profiles" format="counter"/> and <xref target="security" format="counter"/> of this document</dd>
+      <dt>Interoperability considerations:</dt><dd>see Sections <xref target="profiles" format="counter"/> and <xref target="versions" format="counter"/> of this document</dd>
+      <dt>Published specification:</dt><dd>this document</dd>
+      <dt>Applications that use this media type:</dt><dd>none yet</dd>
+      <dt>Fragment identifier considerations:</dt><dd>N/A</dd>
+      <dt>Additional information:</dt>
+      <dd>
+        <dl newline="false" spacing="compact">
+          <dt>Deprecated alias names for this type:</dt><dd>N/A</dd>
+          <dt>Magic number(s):</dt><dd>50 4B 03 04 at offset 0, "mimetype" at offset 30, "application/vnd.wsnp.x+zip" at offset 38</dd>
+          <dt>File extension(s):</dt><dd>.wsnpx</dd>
+          <dt>Macintosh file type code(s):</dt><dd>N/A</dd>
+        </dl>
+      </dd>
+      <dt>Person and email address to contact for further information:</dt><dd>Anderson Santos &lt;asantos35@gmail.com&gt;</dd>
+      <dt>Intended usage:</dt><dd>COMMON</dd>
+      <dt>Restrictions on usage:</dt><dd>N/A</dd>
+      <dt>Author:</dt><dd>Anderson Santos</dd>
+      <dt>Change controller:</dt><dd>Anderson Santos</dd>
+    </dl>
+  </section>
+
+  <section anchor="iana-behaviours">
+    <name>WSNP Standard Behaviours Registry</name>
+    <t>IANA is requested to create a registry named "WSNP Standard Behaviours". Each entry has a name, a description and a reference to the document that defines the behaviour. A name is made of lowercase ASCII letters, digits and hyphens, starts with a letter and has at most 64 characters; once registered, it is not given another meaning.</t>
+    <t>The registration policy is Specification Required <xref target="RFC8126"/>. The designated expert checks that the document gives the markup contract and says what the behaviour does, that the behaviour meets the requirements of <xref target="behaviour-set"/>, and that a change to the document of a registered behaviour only adds to it. <xref target="ex-table-behaviours"/> gives the initial contents.</t>
+    <table anchor="ex-table-behaviours">
+      <name>Initial Contents of the Registry</name>
+      <thead>
+        <tr><th>Name</th><th>Description</th><th>Reference</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>tabs</td><td>tabs and their panels</td><td>"tabs.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>disclosure</td><td>parts that open and close, and links to a fragment</td><td>"disclosure.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>toggles</td><td>Bootstrap dropdowns, collapses and tabs</td><td>"toggles.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>modal</td><td>modal windows</td><td>"modal.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>choices</td><td>questions that change the page</td><td>"choices.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>pager</td><td>carousels with one item in the page</td><td>"pager.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>slider</td><td>sliding carousels</td><td>"slider.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>sequence</td><td>picture sequences</td><td>"sequence.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>lightbox</td><td>lightbox galleries</td><td>"lightbox.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>editors</td><td>code editors: copying and word wrap</td><td>"editors.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>splitter</td><td>split views</td><td>"splitter.md" of <xref target="BEHAVIOURS"/></td></tr>
+      </tbody>
+    </table>
+  </section>
+</section>
+
+</middle>
+
+<back>
+
+<references>
+  <name>References</name>
+
+  <references>
+    <name>Normative References</name>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.1951.xml"/>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.2119.xml"/>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.4648.xml"/>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.5234.xml"/>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.7405.xml"/>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8018.xml"/>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8032.xml"/>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8126.xml"/>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8174.xml"/>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8259.xml"/>
+
+    <reference anchor="BEHAVIOURS" target="https://github.com/asantos43/wsnp-format/tree/main/behaviors">
+      <front>
+        <title>WSNP Standard Behaviours</title>
+        <author fullname="Anderson Santos" initials="A." surname="Santos"/>
+        <date year="2026"/>
+      </front>
+    </reference>
+    <reference anchor="ZIP" target="https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT">
+      <front>
+        <title>APPNOTE.TXT - .ZIP File Format Specification</title>
+        <author><organization>PKWARE Inc.</organization></author>
+        <date/>
+      </front>
+    </reference>
+    <reference anchor="FIPS180-4" target="https://doi.org/10.6028/NIST.FIPS.180-4">
+      <front>
+        <title>Secure Hash Standard (SHS)</title>
+        <author><organization>National Institute of Standards and Technology</organization></author>
+        <date year="2015" month="August"/>
+      </front>
+      <seriesInfo name="FIPS PUB" value="180-4"/>
+    </reference>
+    <reference anchor="FIPS186-5" target="https://doi.org/10.6028/NIST.FIPS.186-5">
+      <front>
+        <title>Digital Signature Standard (DSS)</title>
+        <author><organization>National Institute of Standards and Technology</organization></author>
+        <date year="2023" month="February"/>
+      </front>
+      <seriesInfo name="FIPS PUB" value="186-5"/>
+    </reference>
+    <reference anchor="SP800-38D" target="https://doi.org/10.6028/NIST.SP.800-38D">
+      <front>
+        <title>Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC</title>
+        <author><organization>National Institute of Standards and Technology</organization></author>
+        <date year="2007" month="November"/>
+      </front>
+      <seriesInfo name="NIST SP" value="800-38D"/>
+    </reference>
+    <reference anchor="UAX15" target="https://www.unicode.org/reports/tr15/">
+      <front>
+        <title>Unicode Normalization Forms</title>
+        <author><organization>Unicode Consortium</organization></author>
+        <date/>
+      </front>
+      <seriesInfo name="Unicode Standard Annex" value="#15"/>
+    </reference>
+    <reference anchor="ISO8601" target="https://www.iso.org/iso-8601-date-and-time-format.html">
+      <front>
+        <title>Date and time - Representations for information interchange</title>
+        <author><organization>International Organization for Standardization</organization></author>
+        <date year="2019"/>
+      </front>
+      <seriesInfo name="ISO" value="8601"/>
+    </reference>
+    <reference anchor="HTML" target="https://html.spec.whatwg.org/">
+      <front>
+        <title>HTML Living Standard</title>
+        <author><organization>WHATWG</organization></author>
+        <date/>
+      </front>
+    </reference>
+    <reference anchor="UNICODE" target="https://www.unicode.org/versions/latest/">
+      <front>
+        <title>The Unicode Standard</title>
+        <author><organization>The Unicode Consortium</organization></author>
+        <date/>
+      </front>
+    </reference>
+    <reference anchor="CSP3" target="https://www.w3.org/TR/CSP3/">
+      <front>
+        <title>Content Security Policy Level 3</title>
+        <author><organization>W3C</organization></author>
+        <date/>
+      </front>
+    </reference>
+    <reference anchor="WEBCRYPTO" target="https://www.w3.org/TR/WebCryptoAPI/">
+      <front>
+        <title>Web Cryptography API</title>
+        <author><organization>W3C</organization></author>
+        <date/>
+      </front>
+    </reference>
+    <reference anchor="FETCH" target="https://fetch.spec.whatwg.org/">
+      <front>
+        <title>Fetch Standard</title>
+        <author><organization>WHATWG</organization></author>
+        <date/>
+      </front>
+    </reference>
+    <reference anchor="WEBRTC" target="https://www.w3.org/TR/webrtc/">
+      <front>
+        <title>WebRTC: Real-Time Communication in Browsers</title>
+        <author><organization>W3C</organization></author>
+        <date/>
+      </front>
+    </reference>
+  </references>
+
+  <references>
+    <name>Informative References</name>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.6838.xml"/>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.6839.xml"/>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.7942.xml"/>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.9110.xml"/>
+
+    <reference anchor="COMPRESSION" target="https://compression.spec.whatwg.org/">
+      <front>
+        <title>Compression Standard</title>
+        <author><organization>WHATWG</organization></author>
+        <date/>
+      </front>
+    </reference>
+    <reference anchor="FILEAPI" target="https://www.w3.org/TR/FileAPI/">
+      <front>
+        <title>File API</title>
+        <author><organization>W3C</organization></author>
+        <date/>
+      </front>
+    </reference>
+    <reference anchor="FILEHANDLING" target="https://wicg.github.io/manifest-incubations/">
+      <front>
+        <title>Manifest Incubations</title>
+        <author><organization>WICG</organization></author>
+        <date/>
+      </front>
+    </reference>
+    <reference anchor="WASM" target="https://www.w3.org/TR/wasm-core/">
+      <front>
+        <title>WebAssembly Core Specification</title>
+        <author><organization>W3C</organization></author>
+        <date/>
+      </front>
+    </reference>
+    <reference anchor="EPUB" target="https://www.w3.org/TR/epub-33/">
+      <front>
+        <title>EPUB 3.3</title>
+        <author><organization>W3C</organization></author>
+        <date/>
+      </front>
+    </reference>
+    <reference anchor="ODF" target="https://docs.oasis-open.org/office/OpenDocument/v1.3/">
+      <front>
+        <title>Open Document Format for Office Applications (OpenDocument) Version 1.3</title>
+        <author><organization>OASIS</organization></author>
+        <date/>
+      </front>
+    </reference>
+    <reference anchor="OWASP" target="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html">
+      <front>
+        <title>Password Storage Cheat Sheet</title>
+        <author><organization>OWASP</organization></author>
+        <date/>
+      </front>
+    </reference>
+    <reference anchor="PAGEKEEP" target="https://github.com/asantos43/webpage-snapshot">
+      <front>
+        <title>PageKeep: the offline library of a browser extension</title>
+        <author fullname="Anderson Santos" initials="A." surname="Santos"/>
+        <date year="2026"/>
+      </front>
+    </reference>
+    <reference anchor="SIGNING-DESIGN" target="https://github.com/asantos43/wsnp-format/blob/main/MANIFEST-SIGNING.md">
+      <front>
+        <title>Protecting the metadata: a signed manifest</title>
+        <author fullname="Anderson Santos" initials="A." surname="Santos"/>
+        <date year="2026"/>
+      </front>
+    </reference>
+  </references>
+</references>
+
+<section anchor="behaviours">
+  <name>Standard Behaviours: Markup Contract</name>
+  <t>The markup contract of each standard behaviour, and what a reader does with it, are in a document of its own <xref target="BEHAVIOURS"/>, listed by the registry of <xref target="iana-behaviours"/>. Those documents are normative (<xref target="behaviour-set"/>).</t>
+</section>
+
+<section anchor="changes">
+  <name>Changes from -00</name>
+  <ul spacing="normal">
+    <li>A reader no longer runs any script of a ".wsnp"; it runs its own implementation of the standard behaviours, whose markup contracts are now published with this document (<xref target="file-scripts"/>, <xref target="behaviour-set"/>). Files are unchanged. What a file loses in a reader is only behaviour that its own scripts had and that no standard behaviour describes.</li>
+    <li>The standard behaviours are a set that can be extended through an IANA registry that gives each a name, each in a document of its own; the manifest has a new <bcp14>OPTIONAL</bcp14> member, "behaviors" (<xref target="behaviour-set"/>, <xref target="iana-behaviours"/>).</li>
+    <li>Basic actions are new: a page can ask, with the attribute "data-wsnp-click", for simple changes of what is shown (showing and hiding, classes, the next and previous item, a recorded fragment) (<xref target="basic-actions"/>).</li>
+    <li>A ".wsnpx" is redefined (no program implemented the earlier definition): three layers, with a state kept apart from the original (<xref target="state"/>); the application is optional, and so are "created", "source", "viewport" and "failed"; a filled-in ".wsnp" keeps its manifest and signature (<xref target="x-conversion"/>).</li>
+    <li>"app" has an "id"; "permissions" are objects with "required", "reason" and, for "network", "origins", which replace "app.origins"; "own_fields" is new (<xref target="x-layout"/>).</li>
+    <li>Data written by an application goes to "state/data/", no longer to "data/"; the "save" permission writes the state, so it no longer breaks a signature (<xref target="state-data"/>).</li>
+    <li>Stored data is tied to "app.id" and the signer's key, or to the one file when unsigned (<xref target="stored-data"/>).</li>
+    <li>The reader API gains "data.list", "file.open" and "print", "info" lists the calls, and the results of all calls are defined (<xref target="x-api"/>).</li>
+    <li>Application scripts live in "app/" only; "allow-downloads" is gone from the sandbox (<xref target="x-scripts"/>, <xref target="x-policy"/>).</li>
+    <li>Readers now <bcp14>MUST</bcp14> isolate the frame: sandbox and policy (before, <bcp14>SHOULD</bcp14>), "Access-Control-Allow-Origin", no navigation out of the snapshot, no WebRTC from the file's scripts (<xref target="readers"/>).</li>
+    <li>Password protection covers ".wsnpx" and its state (<xref target="protected-state"/>); the media type inside a protected file is the same as outside.</li>
+    <li>A tool that upgrades a snapshot keeps the manifest and signature it had before under "_wsnp/original/" and signs with its own key; a reader may report who signed the original and which files still match, and no more (<xref target="upgrading"/>).</li>
+    <li>Security considerations for scripts, network, navigation, state, stored data and upgraded files.</li>
+  </ul>
+</section>
+
+<section anchor="implementation-status" removeInRFC="true">
+  <name>Implementation Status</name>
+  <t>This section follows the practice of <xref target="RFC7942"/>.</t>
+  <ul spacing="normal">
+    <li>PageKeep, a browser extension (https://github.com/asantos43/webpage-snapshot), writes ".wsnp" files: popup, "Save as", ".wsnp". It writes only open ".wsnp" files, not ".wsnpx" or protected ones, and writes neither "behaviors" nor "data-wsnp-click". Its offline library is the source of the first behaviour documents <xref target="BEHAVIOURS"/>.</li>
+    <li>WSNP Viewer, a desktop application (https://github.com/asantos43/wsnp-viewer), reads ".wsnp" files, and saves and opens protected ones. It was written against revision -00 and does not yet meet every requirement of this one.</li>
+    <li>No program implements ".wsnpx", the state or the basic actions yet.</li>
+    <li>Reference tools are in the "tests" folder of the PageKeep repository: "wsnp-check.mjs" validates a ".wsnp" file, and "wsnp-crypt.mjs" implements password protection. Both are plain Node.js modules with no dependency, for readers to reuse.</li>
+    <li>The size limits of <xref target="container"/>, the maximum number of iterations and the check of "payload_bytes" before allocation (<xref target="encryption"/>) are newer than these implementations, which do not all enforce them yet.</li>
+  </ul>
+</section>
+
+</back>
+</rfc>

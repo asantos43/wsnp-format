@@ -53,6 +53,17 @@ signature is inside the encrypted content, part of the open file.
 Step 7 of the checklist changes from "every entry but `mimetype` and `manifest.json` is listed" to "…but `mimetype`, `manifest.json` and `signature.json`". A reader that follows 1.0 to the letter would refuse a signed
 file, which is why it is a new minor version, and why this viewer must read it before PageKeep writes it.
 
+## The state and applications of a `.wsnpx` (revision -01 of the draft)
+
+No program implements this yet. It changes nothing in how a `.wsnp` is signed or checked.
+
+- **The signature of the manifest covers the original only.** What the user changes is kept under `state/`, which is not listed in `files`, so saving it leaves the signature valid (`FORMAT.md` sections 8.8 and
+  10.1; step 7 of the checklist leaves those entries out too).
+- **The state may have a signature of its own**, `state/signature.json` (section 8.8.7), made by the key of whoever saved it, which need not be the writer's. It signs `state/state.json`, which holds the SHA-256
+  of `manifest.json` and of the files under `state/data/`. A reader never shows the state as covered by the original's signature. Anyone can remove a state or its signature and leave an original that still checks.
+- **What a reader stores for an application is tied to its identity** (section 8.9): `app.id` together with the signer's fingerprint, or, for an unsigned file, the SHA-256 of `manifest.json`. A file cannot
+  reach another application's data by copying its name or identifier, and an update signed with the same key keeps its data.
+
 ## What the viewer does (as built)
 
 | The file | The viewer says |
