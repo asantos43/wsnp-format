@@ -35,7 +35,7 @@ The standard behaviours, each with its markup contract, are the documents of
 | 9 | Password protection (9.4 state and protected files) |
 | 10 | Readers and web apps (10.1 validation, 10.2 additional checks for `.wsnpx`) |
 | 11 | Versions |
-| 12 | Signing the manifest (1.1) |
+| 12 | Signing the manifest (1.1) (12.5 changing a signed file, 12.6 upgrading a snapshot) |
 | 13 | Security considerations |
 | 14 | IANA considerations (14.3 registry of standard behaviours) |
 | 15 | References |

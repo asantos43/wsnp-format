@@ -67,20 +67,20 @@ Table of Contents
 
    1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   3
      1.1.  Summary . . . . . . . . . . . . . . . . . . . . . . . . .   4
-     1.2.  Requirements Language . . . . . . . . . . . . . . . . . .   4
+     1.2.  Requirements Language . . . . . . . . . . . . . . . . . .   5
      1.3.  Terminology . . . . . . . . . . . . . . . . . . . . . . .   5
    2.  Container . . . . . . . . . . . . . . . . . . . . . . . . . .   5
    3.  Identification  . . . . . . . . . . . . . . . . . . . . . . .   6
    4.  Layout  . . . . . . . . . . . . . . . . . . . . . . . . . . .   7
-   5.  Paths . . . . . . . . . . . . . . . . . . . . . . . . . . . .   7
+   5.  Paths . . . . . . . . . . . . . . . . . . . . . . . . . . . .   8
    6.  The Manifest  . . . . . . . . . . . . . . . . . . . . . . . .   8
      6.1.  Top-Level Fields  . . . . . . . . . . . . . . . . . . . .   8
      6.2.  Entries of "files"  . . . . . . . . . . . . . . . . . . .  10
      6.3.  Example . . . . . . . . . . . . . . . . . . . . . . . . .  10
-   7.  The Page  . . . . . . . . . . . . . . . . . . . . . . . . . .  11
+   7.  The Page  . . . . . . . . . . . . . . . . . . . . . . . . . .  12
      7.1.  Scripts of the File and Standard Behaviours . . . . . . .  12
      7.2.  Standard Behaviours . . . . . . . . . . . . . . . . . . .  13
-     7.3.  Basic Actions . . . . . . . . . . . . . . . . . . . . . .  14
+     7.3.  Basic Actions . . . . . . . . . . . . . . . . . . . . . .  15
        7.3.1.  Syntax  . . . . . . . . . . . . . . . . . . . . . . .  15
        7.3.2.  The Actions . . . . . . . . . . . . . . . . . . . . .  16
        7.3.3.  Activation  . . . . . . . . . . . . . . . . . . . . .  17
@@ -127,24 +127,25 @@ Internet-Draft                    WSNP                     December 2026
      12.3.  Checking . . . . . . . . . . . . . . . . . . . . . . . .  45
      12.4.  Known Answer . . . . . . . . . . . . . . . . . . . . . .  45
      12.5.  Changing a Signed File . . . . . . . . . . . . . . . . .  46
-   13. Security Considerations . . . . . . . . . . . . . . . . . . .  46
-     13.1.  Untrusted Content  . . . . . . . . . . . . . . . . . . .  46
-     13.2.  Integrity and Signatures . . . . . . . . . . . . . . . .  46
-     13.3.  Password Protection  . . . . . . . . . . . . . . . . . .  47
-     13.4.  Privacy  . . . . . . . . . . . . . . . . . . . . . . . .  47
-     13.5.  Scripts and the Network  . . . . . . . . . . . . . . . .  48
-     13.6.  State and Stored Data  . . . . . . . . . . . . . . . . .  48
-   14. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  48
-     14.1.  application/vnd.wsnp+zip . . . . . . . . . . . . . . . .  48
-     14.2.  application/vnd.wsnp.x+zip . . . . . . . . . . . . . . .  49
-     14.3.  WSNP Standard Behaviours Registry  . . . . . . . . . . .  50
-   15. References  . . . . . . . . . . . . . . . . . . . . . . . . .  51
-     15.1.  Normative References . . . . . . . . . . . . . . . . . .  51
-     15.2.  Informative References . . . . . . . . . . . . . . . . .  54
-   Appendix A.  Standard Behaviours: Markup Contract . . . . . . . .  55
-   Appendix B.  Changes from -00 . . . . . . . . . . . . . . . . . .  55
-   Appendix C.  Implementation Status  . . . . . . . . . . . . . . .  56
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  57
+     12.6.  Upgrading a Snapshot . . . . . . . . . . . . . . . . . .  46
+   13. Security Considerations . . . . . . . . . . . . . . . . . . .  48
+     13.1.  Untrusted Content  . . . . . . . . . . . . . . . . . . .  48
+     13.2.  Integrity and Signatures . . . . . . . . . . . . . . . .  48
+     13.3.  Password Protection  . . . . . . . . . . . . . . . . . .  49
+     13.4.  Privacy  . . . . . . . . . . . . . . . . . . . . . . . .  49
+     13.5.  Scripts and the Network  . . . . . . . . . . . . . . . .  50
+     13.6.  State and Stored Data  . . . . . . . . . . . . . . . . .  50
+   14. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  50
+     14.1.  application/vnd.wsnp+zip . . . . . . . . . . . . . . . .  50
+     14.2.  application/vnd.wsnp.x+zip . . . . . . . . . . . . . . .  51
+     14.3.  WSNP Standard Behaviours Registry  . . . . . . . . . . .  52
+   15. References  . . . . . . . . . . . . . . . . . . . . . . . . .  53
+     15.1.  Normative References . . . . . . . . . . . . . . . . . .  53
+     15.2.  Informative References . . . . . . . . . . . . . . . . .  56
+   Appendix A.  Standard Behaviours: Markup Contract . . . . . . . .  57
+   Appendix B.  Changes from -00 . . . . . . . . . . . . . . . . . .  57
+   Appendix C.  Implementation Status  . . . . . . . . . . . . . . .  58
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  59
 
 1.  Introduction
 
@@ -156,12 +157,11 @@ Internet-Draft                    WSNP                     December 2026
    that ships in the file is run.  Like ".docx" or ".epub", it is a ZIP
    archive with a fixed structure.
 
-   A ".wsnpx" file is its living sibling, in the same container.  It
-   keeps, apart from the original, what the user changed (form fields,
-   highlights, notes), and it may carry an application: scripts of its
-   own that turn its pages into a questionnaire, a form, a dashboard or
-   another program, run only when the user allows them (Section 8), as
-   ".xlsm" is to ".xlsx".
+
+
+
+
+
 
 
 
@@ -169,6 +169,13 @@ Santos                    Expires 17 June 2027                  [Page 3]
 
 Internet-Draft                    WSNP                     December 2026
 
+
+   A ".wsnpx" file is its living sibling, in the same container.  It
+   keeps, apart from the original, what the user changed (form fields,
+   highlights, notes), and it may carry an application: scripts of its
+   own that turn its pages into a questionnaire, a form, a dashboard or
+   another program, run only when the user allows them (Section 8), as
+   ".xlsm" is to ".xlsx".
 
 1.1.  Summary
 
@@ -211,13 +218,6 @@ Internet-Draft                    WSNP                     December 2026
    (September 2026); the nearest are ".snp", ".wsn", ".npx" and ".wspx",
    all unrelated.
 
-1.2.  Requirements Language
-
-   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
-   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
-   "OPTIONAL" in this document are to be interpreted as described in
-   BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
-   capitals, as shown here.
 
 
 
@@ -225,6 +225,14 @@ Santos                    Expires 17 June 2027                  [Page 4]
 
 Internet-Draft                    WSNP                     December 2026
 
+
+1.2.  Requirements Language
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in
+   BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
 
 1.3.  Terminology
 
@@ -266,14 +274,6 @@ Internet-Draft                    WSNP                     December 2026
       something a browser reads natively).  Password protection is the
       format's own layer (Section 9).
 
-   *  File names are UTF-8 (flag bit 11), although the path rules
-      (Section 5) keep them to ASCII.
-
-
-
-
-
-
 
 
 
@@ -281,6 +281,9 @@ Santos                    Expires 17 June 2027                  [Page 5]
 
 Internet-Draft                    WSNP                     December 2026
 
+
+   *  File names are UTF-8 (flag bit 11), although the path rules
+      (Section 5) keep them to ASCII.
 
    *  The uncompressed sizes of all entries MUST NOT add up to more than
       4 294 967 295 bytes, and "manifest.json" MUST NOT be larger than
@@ -328,15 +331,14 @@ Internet-Draft                    WSNP                     December 2026
 
                     Figure 1: Example of the First Bytes
 
-   (".." are the date, time and CRC, which vary.)
-
-
 
 
 Santos                    Expires 17 June 2027                  [Page 6]
 
 Internet-Draft                    WSNP                     December 2026
 
+
+   (".." are the date, time and CRC, which vary.)
 
 4.  Layout
 
@@ -361,6 +363,10 @@ Internet-Draft                    WSNP                     December 2026
                        different set
      preview.jpg       a picture of the page as it was on screen
                        (optional)
+     original/         in an upgraded file, the manifest and the
+                       signature it had before (Section 12.6):
+       manifest.json
+       signature.json    only if it was signed
 
                    Figure 2: Entries of a ".wsnp" Archive
 
@@ -378,6 +384,16 @@ Internet-Draft                    WSNP                     December 2026
    *  A reader MUST ignore entries it does not know, so later 1.x
       versions can add some.
 
+
+
+
+
+
+Santos                    Expires 17 June 2027                  [Page 7]
+
+Internet-Draft                    WSNP                     December 2026
+
+
 5.  Paths
 
    Every entry name MUST:
@@ -386,13 +402,6 @@ Internet-Draft                    WSNP                     December 2026
 
    *  be relative: no leading "/", no empty segment, no "." or ".."
       segment;
-
-
-
-Santos                    Expires 17 June 2027                  [Page 7]
-
-Internet-Draft                    WSNP                     December 2026
-
 
    *  be at most 255 characters;
 
@@ -432,15 +441,6 @@ Internet-Draft                    WSNP                     December 2026
    "created": string, ISO 8601 [ISO8601]
       REQUIRED.  When the page was captured.
 
-   "title": string
-      REQUIRED.  The original page's title (its title element, else its
-      first h1 element, else its address).
-
-   "description": string
-      REQUIRED.  The original page's description (the "description" meta
-      element, else the "og:description" one); "" when it has none.
-
-
 
 
 
@@ -449,6 +449,14 @@ Santos                    Expires 17 June 2027                  [Page 8]
 
 Internet-Draft                    WSNP                     December 2026
 
+
+   "title": string
+      REQUIRED.  The original page's title (its title element, else its
+      first h1 element, else its address).
+
+   "description": string
+      REQUIRED.  The original page's description (the "description" meta
+      element, else the "og:description" one); "" when it has none.
 
    "source": object
       REQUIRED.  Where the page came from: "url" (REQUIRED), the address
@@ -486,15 +494,7 @@ Internet-Draft                    WSNP                     December 2026
       e.g., "Page Snapshot 1.0.0").  Facts the original did not record
       ("viewport", "capture") then hold defaults.
 
-   "files": array
-      REQUIRED.  One entry per file of the archive except "mimetype" and
-      "manifest.json" (Section 6.2).  From 1.1, "signature.json" is not
-      listed either (Section 12), nor, in a ".wsnpx", is any entry under
-      "state/" (Section 8.8).
 
-   "failed": array
-      REQUIRED; [] when everything was saved.  What could not be saved:
-      [{ url, reason }]; those references were removed from the page.
 
 
 
@@ -505,6 +505,16 @@ Santos                    Expires 17 June 2027                  [Page 9]
 
 Internet-Draft                    WSNP                     December 2026
 
+
+   "files": array
+      REQUIRED.  One entry per file of the archive except "mimetype" and
+      "manifest.json" (Section 6.2).  From 1.1, "signature.json" is not
+      listed either (Section 12), nor, in a ".wsnpx", is any entry under
+      "state/" (Section 8.8).
+
+   "failed": array
+      REQUIRED; [] when everything was saved.  What could not be saved:
+      [{ url, reason }]; those references were removed from the page.
 
 6.2.  Entries of "files"
 
@@ -540,6 +550,18 @@ Internet-Draft                    WSNP                     December 2026
 
 6.3.  Example
 
+
+
+
+
+
+
+
+Santos                    Expires 17 June 2027                 [Page 10]
+
+Internet-Draft                    WSNP                     December 2026
+
+
    {
      "format": "wsnp",
      "format_version": "1.0",
@@ -554,14 +576,6 @@ Internet-Draft                    WSNP                     December 2026
      },
      "pages": [{
        "entry": "index.html",
-
-
-
-Santos                    Expires 17 June 2027                 [Page 10]
-
-Internet-Draft                    WSNP                     December 2026
-
-
        "title": "Harbor Times - Local news",
        "description": "News from the harbor and the old town.",
        "source": {
@@ -597,6 +611,13 @@ Internet-Draft                    WSNP                     December 2026
      ]
    }
 
+
+
+Santos                    Expires 17 June 2027                 [Page 11]
+
+Internet-Draft                    WSNP                     December 2026
+
+
                         Figure 3: A "manifest.json"
 
 7.  The Page
@@ -610,13 +631,6 @@ Internet-Draft                    WSNP                     December 2026
       load nothing by themselves.  A writer SHOULD also remove "meta"
       elements that reload the page or lead to another one ("http-equiv"
       "refresh").
-
-
-
-Santos                    Expires 17 June 2027                 [Page 11]
-
-Internet-Draft                    WSNP                     December 2026
-
 
    *  The page MUST NOT contain inline script.  The only scripts it
       refers to are the format's own files in "_wsnp/" (the writer's
@@ -652,6 +666,14 @@ Internet-Draft                    WSNP                     December 2026
       its path, the element that refers to it or its media type, in the
       page, in its frames or in a picture that is a document (SVG).
 
+
+
+
+Santos                    Expires 17 June 2027                 [Page 12]
+
+Internet-Draft                    WSNP                     December 2026
+
+
    *  A reader SHOULD give the page its behaviour with its own
       implementation of the standard behaviours (Section 7.2).  It runs
       it in every document (the page, or a frame saved inline) that has
@@ -665,14 +687,6 @@ Internet-Draft                    WSNP                     December 2026
       and from the recorded data in it, never uses the network, and
       treats recorded content as data: nothing in a recorded fragment is
       run.
-
-
-
-
-Santos                    Expires 17 June 2027                 [Page 12]
-
-Internet-Draft                    WSNP                     December 2026
-
 
    *  A writer that relies on a standard behaviour MUST mark the page as
       the markup contract of that behaviour describes, and MUST load a
@@ -709,6 +723,13 @@ Internet-Draft                    WSNP                     December 2026
       event handler in it may run; the Content Security Policy of
       Section 10 ensures this when it does not allow inline script.
 
+
+
+Santos                    Expires 17 June 2027                 [Page 13]
+
+Internet-Draft                    WSNP                     December 2026
+
+
    *  A behaviour only changes what is shown.  Which tab or slide is
       open is not part of the state.
 
@@ -722,13 +743,6 @@ Internet-Draft                    WSNP                     December 2026
    document.  A new behaviour MUST:
 
    *  work from the page's markup and recorded data only;
-
-
-
-Santos                    Expires 17 June 2027                 [Page 13]
-
-Internet-Draft                    WSNP                     December 2026
-
 
    *  treat recorded content as data: nothing in it is run;
 
@@ -761,20 +775,6 @@ Internet-Draft                    WSNP                     December 2026
    reader runs is decided as Section 7.1 says.  Listing a name grants
    nothing, and a name that is not registered is ignored.
 
-7.3.  Basic Actions
-
-   Basic actions let a page say in its markup what a click changes in
-   what is shown, without any script of the file: a reader makes the
-   change with its own code.  They are a small closed vocabulary,
-   defined here.  A writer composes them as its page needs, and a new
-   composition needs nothing, neither a registration nor a new revision;
-   a new action needs a new revision of this document.
-
-
-
-
-
-
 
 
 
@@ -785,6 +785,15 @@ Santos                    Expires 17 June 2027                 [Page 14]
 
 Internet-Draft                    WSNP                     December 2026
 
+
+7.3.  Basic Actions
+
+   Basic actions let a page say in its markup what a click changes in
+   what is shown, without any script of the file: a reader makes the
+   change with its own code.  They are a small closed vocabulary,
+   defined here.  A writer composes them as its page needs, and a new
+   composition needs nothing, neither a registration nor a new revision;
+   a new action needs a new revision of this document.
 
    An element asks for actions with the attribute "data-wsnp-click".
    Attribute names that start with "data-wsnp-" are reserved for this
@@ -823,15 +832,6 @@ Internet-Draft                    WSNP                     December 2026
                   ; and the white space characters
    ws           = %x09 / %x0A / %x0C / %x0D / %x20
                   ; the ASCII whitespace of HTML
-
-
-
-
-
-
-
-
-
 
 
 
@@ -2367,11 +2367,11 @@ Internet-Draft                    WSNP                     December 2026
    Version 1.2 is the manifest of a ".wsnpx" as this document defines it
    (Section 8).  A ".wsnp" stays at 1.0 or 1.1, and every ".wsnp" file
    that was valid before is still valid.  A new standard behaviour
-   (Section 7.2), the optional member "behaviors" and the attribute of
-   the basic actions (Section 7.3) need no new version, since a reader
-   ignores what it does not know.  Possible additions in a later 1.x:
-   several pages in ".wsnp", text extracted for search, workers for
-   applications.
+   (Section 7.2), the optional member "behaviors", the attribute of the
+   basic actions (Section 7.3) and the entries under "_wsnp/original/"
+   (Section 12.6) need no new version, since a reader ignores what it
+   does not know.  Possible additions in a later 1.x: several pages in
+   ".wsnp", text extracted for search, workers for applications.
 
 12.  Signing the Manifest (1.1)
 
@@ -2527,12 +2527,112 @@ Internet-Draft                    WSNP                     December 2026
    A signature holds for one exact "manifest.json".  A program that
    writes a signed file again with another manifest (an update of an
    application, or a conversion of Section 8.7 that changes it) MUST NOT
-   keep the old "signature.json".  It either signs the new manifest with
-   its own key or writes the file unsigned, with "format_version" "1.0"
-   (or "1.2" when "format" is "wsnpx"), and it MUST tell the user that
-   the original signature is not kept.  Saving the state of a ".wsnpx"
-   does not change the manifest, so its signature stays (Section 8.8.8).
-   The state has a signature of its own (Section 8.8.7).
+   keep the old "signature.json" as the signature of the file.  It
+   either signs the new manifest with its own key or writes the file
+   unsigned, with "format_version" "1.0" (or "1.2" when "format" is
+   "wsnpx"), and it MUST tell the user that the original signature no
+   longer signs the file.  An upgrade (Section 12.6) always signs, and
+   keeps a copy of the earlier manifest and signature as a record.
+   Saving the state of a ".wsnpx" does not change the manifest, so its
+   signature stays (Section 8.8.8).  The state has a signature of its
+   own (Section 8.8.7).
+
+12.6.  Upgrading a Snapshot
+
+   A tool upgrades a snapshot when it writes the same captured page
+   again with what a newer writer would put in it, such as new scripts
+   for the standard behaviours or new recorded options (Section 7.2).
+   The manifest changes, so the signature the file had no longer signs
+   it.  What it had is kept as a record, in two entries:
+
+   "_wsnp/original/manifest.json"
+      The "manifest.json" of the file before it was first upgraded, byte
+      for byte.
+
+   "_wsnp/original/signature.json"
+      Its "signature.json", byte for byte; there only when the file had
+      one.
+
+   A tool that upgrades a snapshot:
+
+   *  MUST NOT upgrade a file that does not verify: the file has to pass
+      the checks of Section 10.1 and, when it has a "signature.json",
+      that signature has to check (Section 12.3).  An unsigned file that
+      passes those checks verifies.
+
+   *  MUST NOT upgrade a ".wsnpx" that has an application (a manifest
+      whose "format" is "wsnpx" and that has an "app"): what an
+      application stored is tied to its signer (Section 8.9), and the
+      tool's key would change that identity and could give the
+      application what another one with the same "app.id" stored.
+
+   *  On the first upgrade, that of a file with no "_wsnp/original/
+      manifest.json", MUST store the two entries above from the file's
+      own manifest and signature, and remove a "_wsnp/original/
+      signature.json" that is not that signature.
+
+
+
+Santos                    Expires 17 June 2027                 [Page 46]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   *  On a later upgrade, MUST keep both as they are: the manifest and
+      signature of an earlier upgrade do not take their place.  Any
+      other program that writes the file again (Section 8.7) MUST keep
+      them too.
+
+   *  MUST list them in "files" of the new manifest like any other file,
+      with the "media_type" "application/json" and the "source"
+      "generated".
+
+   *  MUST sign the new manifest with its own key, with "format_version"
+      "1.1" (or "1.2" when "format" is "wsnpx"), and MUST tell the user
+      that the file is now signed with that key and no longer with any
+      it had before.
+
+   The new manifest still describes the capture: "created" and "source"
+   do not change, and "generator" names the tool.  A state is carried
+   over, or not, as Section 8.8.8 says.
+
+   Only the "manifest.json" and "signature.json" at the root describe
+   and sign a file.  The two under "_wsnp/original/" are ordinary files:
+   step 7 of the checklist of Section 10.1 lists and checks them like
+   any other, and nothing in them changes how the file is validated,
+   shown or served.
+
+   A reader MAY report two things from them:
+
+   *  who signed the original: the fingerprint (Section 12.2), only when
+      "_wsnp/original/signature.json" checks as Section 12.3 says, with
+      the bytes of "_wsnp/original/manifest.json" in the place of those
+      of "manifest.json" (its "signed" member still reads
+      "manifest.json");
+
+   *  which files still have the hash the original manifest records:
+      those whose "path" it lists in "files" with the "sha256" of the
+      bytes the file has now.
+
+   It MUST NOT claim more.  The original manifest vouches only for those
+   files, and it can be copied, with its signature, into an unrelated
+   archive: it says nothing about the other files or about the new
+   manifest, and not that whoever signed it made, saw or approved this
+   file.  A reader MUST NOT present that signer as the signer of this
+   file.  When the earlier signature is absent or does not check, a
+   reader names no signer of the original: the record is then only what
+   whoever wrote the new file put in it.  A record that cannot be read
+   or does not check does not make the file invalid: a file is valid or
+   not by its own manifest and signature.
+
+
+
+
+
+Santos                    Expires 17 June 2027                 [Page 47]
+
+Internet-Draft                    WSNP                     December 2026
+
 
 13.  Security Considerations
 
@@ -2570,14 +2670,6 @@ Internet-Draft                    WSNP                     December 2026
    result verifies, with another fingerprint.  Anyone can also remove
    "signature.json" and set "format_version" back to "1.0"; the result
    is a valid unsigned file.  The format cannot prevent this while
-
-
-
-Santos                    Expires 17 June 2027                 [Page 46]
-
-Internet-Draft                    WSNP                     December 2026
-
-
    unsigned files remain valid, which they do so that files written
    before 1.1 still open.  Readers therefore show who signed a file, or
    that it is unsigned (Section 10.1), and a user who expects a file
@@ -2586,12 +2678,39 @@ Internet-Draft                    WSNP                     December 2026
    sign arbitrary content, nor against a page faked before it was
    captured.
 
+
+
+
+
+
+
+
+Santos                    Expires 17 June 2027                 [Page 48]
+
+Internet-Draft                    WSNP                     December 2026
+
+
    The signature of the manifest says nothing about the state.  The
    hashes in "state.json" find damage, not a change made on purpose:
    anyone can change an unsigned state, and can remove a state or its
    signature, leaving a file whose original still checks.  A reader
    therefore never shows state as covered by the signature of the
    original.
+
+   An upgraded file (Section 12.6) carries the manifest it had before
+   and, perhaps, its signature.  The pair still checks wherever it is
+   copied, so anyone can put it in an unrelated archive and sign that
+   archive with a key of their own.  It vouches for the files whose
+   bytes match its hashes and for nothing else: a matching logo says
+   nothing about the page, and as an upgrade commonly writes
+   "index.html" again, the page itself may well not match.
+
+   The new signature says only that the tool's key signed the file.  A
+   file whose signature was removed, after being altered or not,
+   verifies as unsigned, and a tool can upgrade it: it comes out signed
+   with the tool's key, with a record that names no signer.  A user who
+   trusts the key of an upgrading tool therefore does not learn from it
+   that the content is that of a capture.
 
 13.3.  Password Protection
 
@@ -2612,27 +2731,27 @@ Internet-Draft                    WSNP                     December 2026
    they came from one installation.  The same is true of the key that
    signs a state.
 
+   An upgraded file (Section 12.6) keeps the manifest it had before,
+   with the page's address and the list of its files and where they came
+   from, those the upgrade changed or left out included, and the
+   signature, which shows the key that signed it then.
+
+
+
+
+
+
+Santos                    Expires 17 June 2027                 [Page 49]
+
+Internet-Draft                    WSNP                     December 2026
+
+
    The state of a ".wsnpx" holds what its user typed, marked and noted,
    and sharing the file shares it.  That is why a program offers to
    share the original only and warns before a file with state is shared,
    and why saving leaves no bytes of earlier states in the file
    (Section 8.8.8).  What an application keeps with "storage.*" stays in
    the reader and is not in the file.
-
-
-
-
-
-
-
-
-
-
-
-Santos                    Expires 17 June 2027                 [Page 47]
-
-Internet-Draft                    WSNP                     December 2026
-
 
 13.5.  Scripts and the Network
 
@@ -2675,6 +2794,14 @@ Internet-Draft                    WSNP                     December 2026
 14.1.  application/vnd.wsnp+zip
 
    Type name:  application
+
+
+
+Santos                    Expires 17 June 2027                 [Page 50]
+
+Internet-Draft                    WSNP                     December 2026
+
+
    Subtype name:  vnd.wsnp+zip
    Required parameters:  N/A
    Optional parameters:  N/A
@@ -2682,14 +2809,6 @@ Internet-Draft                    WSNP                     December 2026
    Security considerations:  see Section 13 of this document
    Interoperability considerations:  see Sections 2 and 11 of this
       document
-
-
-
-Santos                    Expires 17 June 2027                 [Page 48]
-
-Internet-Draft                    WSNP                     December 2026
-
-
    Published specification:  this document
    Applications that use this media type:  PageKeep (writer), WSNP
       Viewer (reader)
@@ -2731,20 +2850,16 @@ Internet-Draft                    WSNP                     December 2026
       Anderson Santos <asantos35@gmail.com>
    Intended usage:  COMMON
    Restrictions on usage:  N/A
-   Author:  Anderson Santos
-   Change controller:  Anderson Santos
 
 
 
-
-
-
-
-
-Santos                    Expires 17 June 2027                 [Page 49]
+Santos                    Expires 17 June 2027                 [Page 51]
 
 Internet-Draft                    WSNP                     December 2026
 
+
+   Author:  Anderson Santos
+   Change controller:  Anderson Santos
 
 14.3.  WSNP Standard Behaviours Registry
 
@@ -2794,10 +2909,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-
-
-
-Santos                    Expires 17 June 2027                 [Page 50]
+Santos                    Expires 17 June 2027                 [Page 52]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2853,7 +2965,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 51]
+Santos                    Expires 17 June 2027                 [Page 53]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2909,7 +3021,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 52]
+Santos                    Expires 17 June 2027                 [Page 54]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2965,7 +3077,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 53]
+Santos                    Expires 17 June 2027                 [Page 55]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -3021,7 +3133,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 54]
+Santos                    Expires 17 June 2027                 [Page 56]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -3077,7 +3189,7 @@ Appendix B.  Changes from -00
 
 
 
-Santos                    Expires 17 June 2027                 [Page 55]
+Santos                    Expires 17 June 2027                 [Page 57]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -3099,8 +3211,13 @@ Internet-Draft                    WSNP                     December 2026
    *  Password protection covers ".wsnpx" and its state (Section 9.4);
       the media type inside a protected file is the same as outside.
 
-   *  Security considerations for scripts, network, navigation, state
-      and stored data.
+   *  A tool that upgrades a snapshot keeps the manifest and signature
+      it had before under "_wsnp/original/" and signs with its own key;
+      a reader may report who signed the original and which files still
+      match, and no more (Section 12.6).
+
+   *  Security considerations for scripts, network, navigation, state,
+      stored data and upgraded files.
 
 Appendix C.  Implementation Status
 
@@ -3123,20 +3240,20 @@ Appendix C.  Implementation Status
    *  No program implements ".wsnpx", the state or the basic actions
       yet.
 
+
+
+
+
+
+Santos                    Expires 17 June 2027                 [Page 58]
+
+Internet-Draft                    WSNP                     December 2026
+
+
    *  Reference tools are in the "tests" folder of the PageKeep
       repository: "wsnp-check.mjs" validates a ".wsnp" file, and "wsnp-
       crypt.mjs" implements password protection.  Both are plain Node.js
       modules with no dependency, for readers to reuse.
-
-
-
-
-
-
-Santos                    Expires 17 June 2027                 [Page 56]
-
-Internet-Draft                    WSNP                     December 2026
-
 
    *  The size limits of Section 2, the maximum number of iterations and
       the check of "payload_bytes" before allocation (Section 9.2) are
@@ -3184,9 +3301,4 @@ Author's Address
 
 
 
-
-
-
-
-
-Santos                    Expires 17 June 2027                 [Page 57]
+Santos                    Expires 17 June 2027                 [Page 59]

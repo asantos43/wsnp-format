@@ -152,6 +152,10 @@ _wsnp/            the format's own files:
                     different set
   preview.jpg       a picture of the page as it was on screen
                     (optional)
+  original/         in an upgraded file, the manifest and the
+                    signature it had before (Section 12.6):
+    manifest.json
+    signature.json    only if it was signed
 ]]></artwork>
   </figure>
   <ul spacing="normal">
@@ -977,7 +981,7 @@ style-src 'self' 'unsafe-inline' data:
 <section anchor="versions">
   <name>Versions</name>
   <t>"format_version" is "major.minor". A reader opens any file whose major version it knows and ignores fields and entries it does not know; a new minor version only adds. A new major version may change anything, and readers refuse majors they do not know. "encryption_version" follows the same rule for <xref target="password"/>, and "state_version" for <xref target="state"/>.</t>
-  <t>Version 1.1 adds the signature of <xref target="signing"/> and nothing else. Version 1.2 is the manifest of a ".wsnpx" as this document defines it (<xref target="profiles"/>). A ".wsnp" stays at 1.0 or 1.1, and every ".wsnp" file that was valid before is still valid. A new standard behaviour (<xref target="behaviour-set"/>), the optional member "behaviors" and the attribute of the basic actions (<xref target="basic-actions"/>) need no new version, since a reader ignores what it does not know. Possible additions in a later 1.x: several pages in ".wsnp", text extracted for search, workers for applications.</t>
+  <t>Version 1.1 adds the signature of <xref target="signing"/> and nothing else. Version 1.2 is the manifest of a ".wsnpx" as this document defines it (<xref target="profiles"/>). A ".wsnp" stays at 1.0 or 1.1, and every ".wsnp" file that was valid before is still valid. A new standard behaviour (<xref target="behaviour-set"/>), the optional member "behaviors", the attribute of the basic actions (<xref target="basic-actions"/>) and the entries under "_wsnp/original/" (<xref target="upgrading"/>) need no new version, since a reader ignores what it does not know. Possible additions in a later 1.x: several pages in ".wsnp", text extracted for search, workers for applications.</t>
 </section>
 
 <section anchor="signing">
@@ -1061,7 +1065,35 @@ style-src 'self' 'unsafe-inline' data:
 
   <section anchor="resigning">
     <name>Changing a Signed File</name>
-    <t>A signature holds for one exact "manifest.json". A program that writes a signed file again with another manifest (an update of an application, or a conversion of <xref target="x-conversion"/> that changes it) <bcp14>MUST NOT</bcp14> keep the old "signature.json". It either signs the new manifest with its own key or writes the file unsigned, with "format_version" "1.0" (or "1.2" when "format" is "wsnpx"), and it <bcp14>MUST</bcp14> tell the user that the original signature is not kept. Saving the state of a ".wsnpx" does not change the manifest, so its signature stays (<xref target="state-writing"/>). The state has a signature of its own (<xref target="state-signature"/>).</t>
+    <t>A signature holds for one exact "manifest.json". A program that writes a signed file again with another manifest (an update of an application, or a conversion of <xref target="x-conversion"/> that changes it) <bcp14>MUST NOT</bcp14> keep the old "signature.json" as the signature of the file. It either signs the new manifest with its own key or writes the file unsigned, with "format_version" "1.0" (or "1.2" when "format" is "wsnpx"), and it <bcp14>MUST</bcp14> tell the user that the original signature no longer signs the file. An upgrade (<xref target="upgrading"/>) always signs, and keeps a copy of the earlier manifest and signature as a record. Saving the state of a ".wsnpx" does not change the manifest, so its signature stays (<xref target="state-writing"/>). The state has a signature of its own (<xref target="state-signature"/>).</t>
+  </section>
+
+  <section anchor="upgrading">
+    <name>Upgrading a Snapshot</name>
+    <t>A tool upgrades a snapshot when it writes the same captured page again with what a newer writer would put in it, such as new scripts for the standard behaviours or new recorded options (<xref target="behaviour-set"/>). The manifest changes, so the signature the file had no longer signs it. What it had is kept as a record, in two entries:</t>
+    <dl newline="true" spacing="normal">
+      <dt>"_wsnp/original/manifest.json"</dt>
+      <dd>The "manifest.json" of the file before it was first upgraded, byte for byte.</dd>
+      <dt>"_wsnp/original/signature.json"</dt>
+      <dd>Its "signature.json", byte for byte; there only when the file had one.</dd>
+    </dl>
+    <t>A tool that upgrades a snapshot:</t>
+    <ul spacing="normal">
+      <li><bcp14>MUST NOT</bcp14> upgrade a file that does not verify: the file has to pass the checks of <xref target="validation"/> and, when it has a "signature.json", that signature has to check (<xref target="checking"/>). An unsigned file that passes those checks verifies.</li>
+      <li><bcp14>MUST NOT</bcp14> upgrade a ".wsnpx" that has an application (a manifest whose "format" is "wsnpx" and that has an "app"): what an application stored is tied to its signer (<xref target="stored-data"/>), and the tool's key would change that identity and could give the application what another one with the same "app.id" stored.</li>
+      <li>On the first upgrade, that of a file with no "_wsnp/original/manifest.json", <bcp14>MUST</bcp14> store the two entries above from the file's own manifest and signature, and remove a "_wsnp/original/signature.json" that is not that signature.</li>
+      <li>On a later upgrade, <bcp14>MUST</bcp14> keep both as they are: the manifest and signature of an earlier upgrade do not take their place. Any other program that writes the file again (<xref target="x-conversion"/>) <bcp14>MUST</bcp14> keep them too.</li>
+      <li><bcp14>MUST</bcp14> list them in "files" of the new manifest like any other file, with the "media_type" "application/json" and the "source" "generated".</li>
+      <li><bcp14>MUST</bcp14> sign the new manifest with its own key, with "format_version" "1.1" (or "1.2" when "format" is "wsnpx"), and <bcp14>MUST</bcp14> tell the user that the file is now signed with that key and no longer with any it had before.</li>
+    </ul>
+    <t>The new manifest still describes the capture: "created" and "source" do not change, and "generator" names the tool. A state is carried over, or not, as <xref target="state-writing"/> says.</t>
+    <t>Only the "manifest.json" and "signature.json" at the root describe and sign a file. The two under "_wsnp/original/" are ordinary files: step 7 of the checklist of <xref target="validation"/> lists and checks them like any other, and nothing in them changes how the file is validated, shown or served.</t>
+    <t>A reader <bcp14>MAY</bcp14> report two things from them:</t>
+    <ul spacing="normal">
+      <li>who signed the original: the fingerprint (<xref target="signer"/>), only when "_wsnp/original/signature.json" checks as <xref target="checking"/> says, with the bytes of "_wsnp/original/manifest.json" in the place of those of "manifest.json" (its "signed" member still reads "manifest.json");</li>
+      <li>which files still have the hash the original manifest records: those whose "path" it lists in "files" with the "sha256" of the bytes the file has now.</li>
+    </ul>
+    <t>It <bcp14>MUST NOT</bcp14> claim more. The original manifest vouches only for those files, and it can be copied, with its signature, into an unrelated archive: it says nothing about the other files or about the new manifest, and not that whoever signed it made, saw or approved this file. A reader <bcp14>MUST NOT</bcp14> present that signer as the signer of this file. When the earlier signature is absent or does not check, a reader names no signer of the original: the record is then only what whoever wrote the new file put in it. A record that cannot be read or does not check does not make the file invalid: a file is valid or not by its own manifest and signature.</t>
   </section>
 </section>
 
@@ -1080,6 +1112,8 @@ style-src 'self' 'unsafe-inline' data:
     <t>The hashes in the manifest detect changes to files only as long as the manifest itself is not changed. A signature protects against editing, not against a dishonest writer: it says that a key with a given fingerprint signed exactly this manifest, not who the person is, nor that the page was true when it was captured.</t>
     <t>Anyone can edit a file and sign it again with a key of their own; the result verifies, with another fingerprint. Anyone can also remove "signature.json" and set "format_version" back to "1.0"; the result is a valid unsigned file. The format cannot prevent this while unsigned files remain valid, which they do so that files written before 1.1 still open. Readers therefore show who signed a file, or that it is unsigned (<xref target="validation"/>), and a user who expects a file from a known signer needs to treat an unsigned copy as altered. A signature does not protect against software able to make the writer sign arbitrary content, nor against a page faked before it was captured.</t>
     <t>The signature of the manifest says nothing about the state. The hashes in "state.json" find damage, not a change made on purpose: anyone can change an unsigned state, and can remove a state or its signature, leaving a file whose original still checks. A reader therefore never shows state as covered by the signature of the original.</t>
+    <t>An upgraded file (<xref target="upgrading"/>) carries the manifest it had before and, perhaps, its signature. The pair still checks wherever it is copied, so anyone can put it in an unrelated archive and sign that archive with a key of their own. It vouches for the files whose bytes match its hashes and for nothing else: a matching logo says nothing about the page, and as an upgrade commonly writes "index.html" again, the page itself may well not match.</t>
+    <t>The new signature says only that the tool's key signed the file. A file whose signature was removed, after being altered or not, verifies as unsigned, and a tool can upgrade it: it comes out signed with the tool's key, with a record that names no signer. A user who trusts the key of an upgrading tool therefore does not learn from it that the content is that of a capture.</t>
   </section>
 
   <section anchor="security-password">
@@ -1090,6 +1124,7 @@ style-src 'self' 'unsafe-inline' data:
   <section anchor="security-privacy">
     <name>Privacy</name>
     <t>A snapshot holds what was on screen, including anything personal the page showed, and the manifest records the page's address, the capture time and the size of the browser window. The same writer key is in every file it signs, so whoever holds several files can tell that they came from one installation. The same is true of the key that signs a state.</t>
+    <t>An upgraded file (<xref target="upgrading"/>) keeps the manifest it had before, with the page's address and the list of its files and where they came from, those the upgrade changed or left out included, and the signature, which shows the key that signed it then.</t>
     <t>The state of a ".wsnpx" holds what its user typed, marked and noted, and sharing the file shares it. That is why a program offers to share the original only and warns before a file with state is shared, and why saving leaves no bytes of earlier states in the file (<xref target="state-writing"/>). What an application keeps with "storage.*" stays in the reader and is not in the file.</t>
   </section>
 
@@ -1406,7 +1441,8 @@ style-src 'self' 'unsafe-inline' data:
     <li>Application scripts live in "app/" only; "allow-downloads" is gone from the sandbox (<xref target="x-scripts"/>, <xref target="x-policy"/>).</li>
     <li>Readers now <bcp14>MUST</bcp14> isolate the frame: sandbox and policy (before, <bcp14>SHOULD</bcp14>), "Access-Control-Allow-Origin", no navigation out of the snapshot, no WebRTC from the file's scripts (<xref target="readers"/>).</li>
     <li>Password protection covers ".wsnpx" and its state (<xref target="protected-state"/>); the media type inside a protected file is the same as outside.</li>
-    <li>Security considerations for scripts, network, navigation, state and stored data.</li>
+    <li>A tool that upgrades a snapshot keeps the manifest and signature it had before under "_wsnp/original/" and signs with its own key; a reader may report who signed the original and which files still match, and no more (<xref target="upgrading"/>).</li>
+    <li>Security considerations for scripts, network, navigation, state, stored data and upgraded files.</li>
   </ul>
 </section>
 
