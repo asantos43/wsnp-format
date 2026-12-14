@@ -38,7 +38,7 @@
 
 <section anchor="introduction">
   <name>Introduction</name>
-  <t>A ".wsnp" file is the "photo" of one web page, to keep and read offline: the page as it was on screen, with every file it needs. It never changes. A reader gives its tabs, carousels and menus their behaviour back with scripts of its own; nothing that ships in the file is run. Like ".docx" or ".epub", it is a ZIP archive with a fixed structure.</t>
+  <t>A ".wsnp" file is the "photo" of one web page, to keep and read offline: the page as it was on screen, with every file it needs. It never changes. A reader gives its tabs, carousels and menus their behaviour back with scripts of its own, and makes the simple changes of view that the page asks for in its markup (<xref target="basic-actions"/>); nothing that ships in the file is run. Like ".docx" or ".epub", it is a ZIP archive with a fixed structure.</t>
   <t>A ".wsnpx" file is its living sibling, in the same container. It keeps, apart from the original, what the user changed (form fields, highlights, notes), and it may carry an application: scripts of its own that turn its pages into a questionnaire, a form, a dashboard or another program, run only when the user allows them (<xref target="profiles"/>), as ".xlsm" is to ".xlsx".</t>
 
   <section anchor="summary">
@@ -57,7 +57,7 @@
         <tr><td>Entry point</td><td>"index.html"</td></tr>
         <tr><td>Version</td><td>"format_version" in the manifest: "1.0" for a ".wsnp" ("1.1" when signed), "1.2" for a manifest written for a ".wsnpx"</td></tr>
         <tr><td>Signature</td><td>optional "signature.json" (1.1): the manifest signed by the writer's key (<xref target="signing"/>)</td></tr>
-        <tr><td>Scripts</td><td>".wsnp": the reader's own standard behaviours only; ".wsnpx": also the file's application, with the user's permission</td></tr>
+        <tr><td>Scripts</td><td>".wsnp": the reader's own code only (standard behaviours, basic actions); ".wsnpx": also the file's application, with the user's permission</td></tr>
         <tr><td>Changes by the user</td><td>".wsnpx" only, kept in "state/", apart from the signed original (<xref target="state"/>)</td></tr>
       </tbody>
     </table>
@@ -80,6 +80,7 @@
       <dt>State:</dt><dd>what was changed afterwards, in a ".wsnpx" (<xref target="state"/>).</dd>
       <dt>Application:</dt><dd>the scripts a ".wsnpx" carries, with what describes them (<xref target="x-layout"/>).</dd>
       <dt>Standard behaviours:</dt><dd>what a reader's own scripts do for the elements of a page (tabs, carousels and so on), found from the page's markup; a set that can be extended (<xref target="behaviour-set"/>).</dd>
+      <dt>Basic actions:</dt><dd>a few changes of the view that a page asks for in its markup and a reader makes with its own code (<xref target="basic-actions"/>).</dd>
     </dl>
   </section>
 </section>
@@ -313,8 +314,16 @@ _wsnp/            the format's own files:
 
   <section anchor="behaviour-set">
     <name>Standard Behaviours</name>
-    <t>A standard behaviour is one that this document (<xref target="behaviours"/>) or the registry of <xref target="iana-behaviours"/> defines. It has a stable name, a markup contract (the markup and recorded data it works from) and a description of what it does, and it is implemented by the reader. Script that a file carries is never a standard behaviour, whatever it is called or declares, and nothing a file says can add one.</t>
-    <t>The set can be extended, by a later revision of this document or by a registration. A new behaviour <bcp14>MUST</bcp14>:</t>
+    <t>A standard behaviour is one that the registry of <xref target="iana-behaviours"/> lists. It has a stable name, a markup contract (the markup and recorded data it works from) and a description of what it does, written in a document of its own, and it is implemented by the reader. Script that a file carries is never a standard behaviour, whatever it is called or declares, and nothing a file says can add one.</t>
+    <t>Those documents <xref target="BEHAVIOURS"/> are part of this format and are normative. A reader <bcp14>SHOULD</bcp14> provide the registered behaviours; for each one it provides, it follows its document and these rules, which hold for all of them:</t>
+    <ul spacing="normal">
+      <li>A behaviour acts only on the markup its document names, in the document of the snapshot (the page, or a frame saved inline) that holds it.</li>
+      <li>Recorded data is JSON in "script" elements of type "application/json", found by their "id". A behaviour whose data is absent or malformed does nothing.</li>
+      <li>"Recorded HTML" is put into the page as markup. No script or event handler in it may run; the Content Security Policy of <xref target="readers"/> ensures this when it does not allow inline script.</li>
+      <li>A behaviour only changes what is shown. Which tab or slide is open is not part of the state.</li>
+      <li>When a click could belong to several behaviours, their documents say which takes it. A click that applies basic actions (<xref target="basic-actions"/>) belongs to none.</li>
+    </ul>
+    <t>The first ones come from the offline library of PageKeep <xref target="PAGEKEEP"/>. The set is extended by registering a behaviour, which takes its document and one entry of the registry, not a new revision of this document. A new behaviour <bcp14>MUST</bcp14>:</t>
     <ul spacing="normal">
       <li>work from the page's markup and recorded data only;</li>
       <li>treat recorded content as data: nothing in it is run;</li>
@@ -323,8 +332,87 @@ _wsnp/            the format's own files:
       <li>leave the page readable where it is not available;</li>
       <li>not change what another standard behaviour does.</li>
     </ul>
+    <t>A published behaviour never changes its meaning. Its document <bcp14>MAY</bcp14> gain: what it adds <bcp14>MUST NOT</bcp14> change what a reader does with markup and recorded data that it covered before. Anything else is a new behaviour, with a new name.</t>
     <t>Adding a behaviour only adds. It needs no new "format_version", neither major nor minor (<xref target="versions"/>): a writer gives a file that uses it the version the file would have without it, and files made before stay as they are. A reader <bcp14>MUST</bcp14> ignore markup, recorded data and names of behaviours it does not know. It <bcp14>MUST NOT</bcp14> run a script of the file in their place, and <bcp14>MAY</bcp14> tell the user that some behaviour of the page is not available.</t>
     <t>The manifest member "behaviors" (<xref target="manifest-fields"/>) is <bcp14>OPTIONAL</bcp14>. It lists the registered names of the behaviours the pages use, so a reader can tell what it lacks. A reader <bcp14>MUST NOT</bcp14> depend on it: a file may have none, as no file written before this revision has it, and what a reader runs is decided as <xref target="file-scripts"/> says. Listing a name grants nothing, and a name that is not registered is ignored.</t>
+  </section>
+
+  <section anchor="basic-actions">
+    <name>Basic Actions</name>
+    <t>Basic actions let a page say in its markup what a click changes in what is shown, without any script of the file: a reader makes the change with its own code. They are a small closed vocabulary, defined here. A writer composes them as its page needs, and a new composition needs nothing, neither a registration nor a new revision; a new action needs a new revision of this document.</t>
+    <t>An element asks for actions with the attribute "data-wsnp-click". Attribute names that start with "data-wsnp-" are reserved for this document. A reader <bcp14>SHOULD</bcp14> apply basic actions, and one that does applies all of them as written here. It applies them in every document of a snapshot (the page, or a frame saved inline) that holds the attribute, whether or not that document loads a script of "_wsnp/". They need no permission, in a ".wsnpx" either, and a reader applies them whether or not an application is enabled. A writer <bcp14>MAY</bcp14> put in "_wsnp/" a script that does the same for a person who opens the unzipped file; a reader does not run it (<xref target="file-scripts"/>).</t>
+
+    <section anchor="action-syntax">
+      <name>Syntax</name>
+      <t>The value of the attribute is a list of actions. In ABNF <xref target="RFC5234"/>, with the case-sensitive strings of <xref target="RFC7405"/>:</t>
+      <sourcecode type="abnf"><![CDATA[
+actions      = *ws action *ws *( ";" *ws action *ws ) [ ";" *ws ]
+action       = show / hide / toggle / toggle-class /
+               next / previous / swap
+show         = %s"show" 1*ws target
+hide         = %s"hide" 1*ws target
+toggle       = %s"toggle" 1*ws target
+toggle-class = %s"toggle-class" 1*ws name 1*ws target
+next         = %s"next" 1*ws target
+previous     = %s"previous" 1*ws target
+swap         = %s"swap" 1*ws target 1*ws target
+target       = "#" name
+name         = 1*name-char
+name-char    = %x21-3A / %x3C-7E
+               ; visible ASCII characters except ";"
+ws           = %x09 / %x0A / %x0C / %x0D / %x20
+               ; the ASCII whitespace of HTML
+]]></sourcecode>
+      <t>A "target" names the first element of the same document whose "id" is exactly the "name". Only elements with such an "id" can be targets: there are no selectors. An action has no condition, repetition, expression, address or stored value.</t>
+    </section>
+
+    <section anchor="action-list">
+      <name>The Actions</name>
+      <dl newline="true" spacing="normal">
+        <dt>"show #x"</dt>
+        <dd>Removes the "hidden" attribute of x.</dd>
+        <dt>"hide #x"</dt>
+        <dd>Gives x the "hidden" attribute.</dd>
+        <dt>"toggle #x"</dt>
+        <dd>Does "show" when x has the "hidden" attribute, and "hide" when it has not.</dd>
+        <dt>"toggle-class c #x"</dt>
+        <dd>Adds the class c to x when x does not have it, and removes it when it does.</dd>
+        <dt>"next #g" and "previous #g"</dt>
+        <dd>The items of g are its child elements other than "script", "style" and "template" elements, and the current item is the first one without "hidden". "next" goes to the item after the current one and "previous" to the one before: that item loses "hidden" and every other item gets it. On the last item "next" does nothing, and on the first "previous" does nothing. When every item is hidden, "next" shows the first and "previous" the last.</dd>
+        <dt>"swap #r #t"</dt>
+        <dd>Replaces all the children of the region r with a copy of the content of t, a fragment recorded in the page as a "template" element <xref target="HTML"/>. r is an element inside "body", other than a "script", "style" or "template" element, and does not contain t.</dd>
+      </dl>
+      <t>The copy that "swap" puts in is inert. Before it enters the document, the reader removes from it every "script" element (those of SVG included), every "base", "meta", "object" and "embed" element, and every attribute whose name starts with "on". Nothing in what remains is run, and nothing in it is loaded from outside the snapshot (<xref target="readers"/>). The content of a "template" is part of the page: the rules of <xref target="page"/> for scripts, event handlers and references hold for it too.</t>
+      <t>Besides "hidden", the classes, the children of a region and "aria-expanded" (<xref target="action-activation"/>), basic actions change nothing: none can set an event handler, a script, an address or any other attribute.</t>
+    </section>
+
+    <section anchor="action-activation">
+      <name>Activation</name>
+      <t>A click activates the closest element, from the one clicked up to the root, that has "data-wsnp-click" or is an "a" or "area" element with "href", or a "button", "input", "select", "textarea", "label" or "summary" element. Actions are applied only when that element has "data-wsnp-click", so a link or a control inside it keeps what it does.</t>
+      <t>The reader then reads the whole list and looks up every target, before it applies the first action. When the value matches the syntax and every action can be applied to its targets, it applies them in order, and cancels what the click would otherwise do: following a link, or submitting or resetting a form. Otherwise, when any action is unknown or malformed, names no element, or does not fit what it names (the "swap" rules), it applies none of them: it ignores the list, and the click does what it would do without the attribute. So a list is never half applied. An action that finds nothing to change ("show" on what is shown, "next" on the last item) does not stop the others. An action cannot name what an earlier action of the same list puts in the page.</t>
+      <t>Keyboard. A browser already turns Enter and Space on a "button", and Enter on a link, into a click. A writer <bcp14>SHOULD</bcp14> put the attribute on a "button" element of type "button". When a value that matches the syntax is on an element other than "a" or "area" with "href", "button", "input", "select", "textarea" and "summary", one that a "swap" put in included, the reader <bcp14>MUST</bcp14> make that element operable from the keyboard: it gives it "tabindex" 0 when it cannot take the focus, and treats Enter and Space pressed while it has the focus as a click. A writer <bcp14>SHOULD</bcp14> give such an element "role" "button".</t>
+      <t>Accessibility. When a list adds or removes "hidden" on an element, the reader sets "aria-expanded", on each element of that document that has "data-wsnp-click", "aria-expanded" and an "aria-controls" equal to the "id" of that element, to "true" when the element is now without "hidden" and to "false" when not. When "swap" removes the element that had the focus and puts in one with the same "id" that can take it, the reader <bcp14>SHOULD</bcp14> give it the focus.</t>
+    </section>
+
+    <section anchor="action-limits">
+      <name>Views, State and Writers</name>
+      <t>What basic actions change is a view. It changes nothing in the file, it is not part of the state (<xref target="state"/>), and opening the file again shows the page as saved. A writer <bcp14>SHOULD NOT</bcp14> put form fields, or text a user is expected to mark, in a "template" or in the region of a "swap": the next "swap" discards what was typed there, and the state may not find the place again.</t>
+      <t>A writer <bcp14>SHOULD</bcp14> keep the page readable where the actions are not applied, and makes sure that the page's styles do not keep on screen an element that has "hidden".</t>
+      <t>This list of actions can only grow by a new revision of this document. That needs no new "format_version": a reader ignores an attribute it does not fully know.</t>
+      <t>For example, a button that opens and closes a part of the page, and a set of pictures with arrows:</t>
+      <sourcecode type="html"><![CDATA[
+<button type="button" data-wsnp-click="toggle #more"
+        aria-expanded="false" aria-controls="more">Details</button>
+<div id="more" hidden>...</div>
+
+<button type="button" data-wsnp-click="previous #pics">Back</button>
+<button type="button" data-wsnp-click="next #pics">Next</button>
+<div id="pics">
+  <img src="assets/images/one.jpg" alt="One">
+  <img src="assets/images/two.jpg" alt="Two" hidden>
+</div>
+]]></sourcecode>
+    </section>
   </section>
 </section>
 
@@ -878,7 +966,7 @@ style-src 'self' 'unsafe-inline' data:
 <section anchor="versions">
   <name>Versions</name>
   <t>"format_version" is "major.minor". A reader opens any file whose major version it knows and ignores fields and entries it does not know; a new minor version only adds. A new major version may change anything, and readers refuse majors they do not know. "encryption_version" follows the same rule for <xref target="password"/>, and "state_version" for <xref target="state"/>.</t>
-  <t>Version 1.1 adds the signature of <xref target="signing"/> and nothing else. Version 1.2 is the manifest of a ".wsnpx" as this document defines it (<xref target="profiles"/>). A ".wsnp" stays at 1.0 or 1.1, and every ".wsnp" file that was valid before is still valid. A new standard behaviour (<xref target="behaviour-set"/>) and the optional member "behaviors" need no new version, since a reader ignores what it does not know. Possible additions in a later 1.x: several pages in ".wsnp", text extracted for search, workers for applications.</t>
+  <t>Version 1.1 adds the signature of <xref target="signing"/> and nothing else. Version 1.2 is the manifest of a ".wsnpx" as this document defines it (<xref target="profiles"/>). A ".wsnp" stays at 1.0 or 1.1, and every ".wsnp" file that was valid before is still valid. A new standard behaviour (<xref target="behaviour-set"/>), the optional member "behaviors" and the attribute of the basic actions (<xref target="basic-actions"/>) need no new version, since a reader ignores what it does not know. Possible additions in a later 1.x: several pages in ".wsnp", text extracted for search, workers for applications.</t>
 </section>
 
 <section anchor="signing">
@@ -972,6 +1060,7 @@ style-src 'self' 'unsafe-inline' data:
   <section anchor="security-content">
     <name>Untrusted Content</name>
     <t>A WSNP file received from someone else is untrusted input. The protections of this document are the path rules (<xref target="paths"/>), which keep entry names inside the folder they are unzipped into; the removal of the original page's scripts (<xref target="page"/>); the rule that a reader runs no script of a ".wsnp" (<xref target="file-scripts"/>); the isolation of <xref target="readers"/>; the validation of <xref target="validation"/>; and, for ".wsnpx", scripts that stay off until the user enables them (<xref target="x-opening"/>).</t>
+    <t>Standard behaviours and basic actions let whoever wrote a file change what is shown after a click. They move and show only what the file already holds, under the same sandbox and policy, and a signature covers that content; but what is on screen after a click need not be what was on screen when the page was captured.</t>
     <t>A ".wsnp" unzipped and opened in a browser is outside the reader's sandbox and policy, and the scripts it carries then run like those of any local page. The size limits of <xref target="container"/> bound what an archive can expand to, but that bound is still large, so implementations need to read entries as streams where they can.</t>
   </section>
 
@@ -1072,25 +1161,25 @@ style-src 'self' 'unsafe-inline' data:
 
   <section anchor="iana-behaviours">
     <name>WSNP Standard Behaviours Registry</name>
-    <t>IANA is requested to create a registry named "WSNP Standard Behaviours". Each entry has a name, a description and a reference to the specification that defines the behaviour. A name is made of lowercase ASCII letters, digits and hyphens, starts with a letter and has at most 64 characters; once registered, it is not given another meaning.</t>
-    <t>The registration policy is Specification Required <xref target="RFC8126"/>. The designated expert checks that the specification gives the markup contract and says what the behaviour does, and that the behaviour meets the requirements of <xref target="behaviour-set"/>. <xref target="ex-table-behaviours"/> gives the initial contents.</t>
+    <t>IANA is requested to create a registry named "WSNP Standard Behaviours". Each entry has a name, a description and a reference to the document that defines the behaviour. A name is made of lowercase ASCII letters, digits and hyphens, starts with a letter and has at most 64 characters; once registered, it is not given another meaning.</t>
+    <t>The registration policy is Specification Required <xref target="RFC8126"/>. The designated expert checks that the document gives the markup contract and says what the behaviour does, that the behaviour meets the requirements of <xref target="behaviour-set"/>, and that a change to the document of a registered behaviour only adds to it. <xref target="ex-table-behaviours"/> gives the initial contents.</t>
     <table anchor="ex-table-behaviours">
       <name>Initial Contents of the Registry</name>
       <thead>
         <tr><th>Name</th><th>Description</th><th>Reference</th></tr>
       </thead>
       <tbody>
-        <tr><td>tabs</td><td>tabs and their panels</td><td><xref target="b-tabs"/></td></tr>
-        <tr><td>disclosure</td><td>parts that open and close, and links to a fragment</td><td><xref target="b-disclosure"/></td></tr>
-        <tr><td>toggles</td><td>Bootstrap dropdowns, collapses and tabs</td><td><xref target="b-toggles"/></td></tr>
-        <tr><td>modal</td><td>modal windows</td><td><xref target="b-modal"/></td></tr>
-        <tr><td>choices</td><td>questions that change the page</td><td><xref target="b-choices"/></td></tr>
-        <tr><td>pager</td><td>carousels with one item in the page</td><td><xref target="b-pager"/></td></tr>
-        <tr><td>slider</td><td>sliding carousels</td><td><xref target="b-slider"/></td></tr>
-        <tr><td>sequence</td><td>picture sequences</td><td><xref target="b-sequence"/></td></tr>
-        <tr><td>lightbox</td><td>lightbox galleries</td><td><xref target="b-other"/></td></tr>
-        <tr><td>editors</td><td>code editors: copying and word wrap</td><td><xref target="b-other"/></td></tr>
-        <tr><td>splitter</td><td>split views</td><td><xref target="b-other"/></td></tr>
+        <tr><td>tabs</td><td>tabs and their panels</td><td>"tabs.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>disclosure</td><td>parts that open and close, and links to a fragment</td><td>"disclosure.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>toggles</td><td>Bootstrap dropdowns, collapses and tabs</td><td>"toggles.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>modal</td><td>modal windows</td><td>"modal.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>choices</td><td>questions that change the page</td><td>"choices.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>pager</td><td>carousels with one item in the page</td><td>"pager.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>slider</td><td>sliding carousels</td><td>"slider.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>sequence</td><td>picture sequences</td><td>"sequence.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>lightbox</td><td>lightbox galleries</td><td>"lightbox.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>editors</td><td>code editors: copying and word wrap</td><td>"editors.md" of <xref target="BEHAVIOURS"/></td></tr>
+        <tr><td>splitter</td><td>split views</td><td>"splitter.md" of <xref target="BEHAVIOURS"/></td></tr>
       </tbody>
     </table>
   </section>
@@ -1108,12 +1197,21 @@ style-src 'self' 'unsafe-inline' data:
     <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.1951.xml"/>
     <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.2119.xml"/>
     <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.4648.xml"/>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.5234.xml"/>
+    <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.7405.xml"/>
     <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8018.xml"/>
     <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8032.xml"/>
     <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8126.xml"/>
     <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8174.xml"/>
     <xi:include href="https://bib.ietf.org/public/rfc/bibxml/reference.RFC.8259.xml"/>
 
+    <reference anchor="BEHAVIOURS" target="https://github.com/asantos43/wsnp-format/tree/main/behaviors">
+      <front>
+        <title>WSNP Standard Behaviours</title>
+        <author fullname="Anderson Santos" initials="A." surname="Santos"/>
+        <date year="2026"/>
+      </front>
+    </reference>
     <reference anchor="ZIP" target="https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT">
       <front>
         <title>APPNOTE.TXT - .ZIP File Format Specification</title>
@@ -1273,116 +1371,15 @@ style-src 'self' 'unsafe-inline' data:
 
 <section anchor="behaviours">
   <name>Standard Behaviours: Markup Contract</name>
-  <t>This appendix is normative. It gives the markup from which a reader's own scripts restore the behaviour of a saved page (<xref target="file-scripts"/>). A reader <bcp14>SHOULD</bcp14> provide all of these behaviours; for each one it provides, it follows what is written here. The source of the contract is the offline library of PageKeep <xref target="PAGEKEEP"/>. These are the first standard behaviours, each with the name that <xref target="ex-table-behaviours"/> gives it; others can be added (<xref target="behaviour-set"/>).</t>
-  <ul spacing="normal">
-    <li>A behaviour acts only on the markup named here, in the document that holds it.</li>
-    <li>Recorded data is JSON in "script" elements of type "application/json", found by their "id". A behaviour whose data is absent or malformed does nothing.</li>
-    <li>"Recorded HTML" is put into the page as markup. No script or event handler in it may run; the Content Security Policy of <xref target="readers"/> ensures this when it does not allow inline script.</li>
-    <li>When a click could belong to several behaviours, Bootstrap toggles, modal windows, lightboxes and carousels take it before disclosures and tabs.</li>
-    <li>A behaviour only changes what is shown. Which tab or slide is open is not part of the state.</li>
-  </ul>
-
-  <section anchor="b-tabs">
-    <name>Tabs</name>
-    <t>A click on an element with "role" "tab" whose "aria-controls" names an element by "id" selects it among the tabs of its "tablist" (or of its parent). Each tab gets "aria-selected" "true" or "false" and "tabindex" 0 or -1; each tab's panel gets "hidden" when its tab is not the selected one; "data-state" ("active" or "inactive") is updated on those that have it, and "data-selected" on the tabs when the page uses it.</t>
-  </section>
-
-  <section anchor="b-disclosure">
-    <name>Disclosures and Fragment Links</name>
-    <ul spacing="normal">
-      <li>A control with "aria-expanded" (not a tab) opens and closes its panel: the element named by "aria-controls", else the next element sibling, or, for a control inside a heading, the heading's next sibling, when that element is hidden or its "id" contains "panel", "accordion", "collapse" or "disclosure". "aria-expanded", the panel's "hidden", and "data-state" ("open" or "closed") and "data-open" where used, follow.</li>
-      <li>A button whose text starts with "Expand all" or "Collapse all" does so for all of them.</li>
-      <li>A link to "#name" opens what hides its target ("details" elements included) and scrolls to it.</li>
-    </ul>
-  </section>
-
-  <section anchor="b-toggles">
-    <name>Bootstrap Toggles</name>
-    <t>Elements with "data-bs-toggle" or "data-toggle", as in Bootstrap; the target is given by "data-bs-target", "data-target" or "href".</t>
-    <dl newline="false" spacing="normal">
-      <dt>"dropdown":</dt><dd>toggles the class "show" on the parent and on its ".dropdown-menu", and "aria-expanded"; a press outside or Escape closes it.</dd>
-      <dt>"collapse":</dt><dd>toggles "show" on the targets, and "collapsed" and "aria-expanded" on the toggle; "data-bs-parent" (or "data-parent") makes an accordion.</dd>
-      <dt>"tab", "pill", "list":</dt><dd>gives "active" to the toggle among those of its ".nav", ".list-group" or "tablist", and "active" and "show" to its pane among its siblings.</dd>
-    </dl>
-  </section>
-
-  <section anchor="b-modal">
-    <name>Modal Windows</name>
-    <ul spacing="normal">
-      <li>A trigger is an element with "data-bs-toggle" or "data-toggle" "modal", "aria-haspopup" "dialog", "commandfor" or "aria-controls" that names (by "data-bs-target", "data-target", "href" "#id", "aria-controls" or "commandfor") a "dialog" element, an element with "role" "dialog" or "alertdialog", or one with the class "modal". It opens it, or closes it when its "command" is "close" or "request-close".</li>
-      <li>A "dialog" is shown as modal; a Bootstrap ".modal" gets "show", is displayed and has a backdrop; another element loses "hidden".</li>
-      <li>Inside the window, an element with "data-bs-dismiss" or "data-dismiss" "modal", or labelled "Close", "Fechar" or "Cerrar" ("aria-label"), closes it; so do a click on the backdrop of a ".modal" and Escape.</li>
-    </ul>
-  </section>
-
-  <section anchor="b-choices">
-    <name>Questions That Change the Page</name>
-    <t>Some forms build their next part when an answer is chosen. The capture chose each option of each question in turn and recorded the area around it. The data is "snap-choices": an object with, for each question identifier:</t>
-    <dl newline="false" spacing="normal">
-      <dt>"pages":</dt><dd>recorded HTML of the area, one for each state of the question (each option of a radio group; unticked then ticked for a check box).</dd>
-      <dt>"group":</dt><dd>how to find the question: { "name" } of its radio buttons; { "text" }, the labels of its options joined with "|", for elements with "role" "radio" in a "radiogroup"; or { "checkbox": { "id", "name", "value", "text" } }.</dd>
-      <dt>"up":</dt><dd>the area is this many levels above the element that holds the options (above the box, for a check box).</dd>
-      <dt>"parent":</dt><dd>null, or { "id", "option" }: the question and state that revealed this one. The record applies only while that question, and those above it, are in those states.</dd>
-    </dl>
-    <t>Areas carry "data-snap-choices" with the identifiers, separated by spaces. On "change" of a radio button or check box, or a click on an element with "role" "radio", "checkbox" or "switch" (whose "aria-checked" the behaviour turns first), the children of the area that differ between the recordings are replaced by those of the recording for the chosen state; children that are the same in every recording stay as the user has them, and a child that holds other questions is updated inside, so their answers stay. Children of the recordings and of the page are matched by the question they hold, else by "id", else by element name, class and text.</t>
-  </section>
-
-  <section anchor="b-pager">
-    <name>Carousels with One Item in the Page</name>
-    <t>The region has "data-snap-pager" with an identifier; "snap-pagers" maps it to { "pages": [recorded HTML, one for each item], "start": the position of the item shown }. An array in place of the object (older files) is "pages", with "start" 0. A click, inside the region, on an element whose "aria-label" means next or previous replaces the region's content with the following or preceding item, stopping at the ends. Labels are compared in lower case, without accents (NFD, combining marks removed) and with single spaces, with these expressions:</t>
-    <sourcecode type="javascript"><![CDATA[
-=============== NOTE: '\' line wrapping per RFC 8792 ================
-
-NEXT = /^(?:(?:next|proxim[oa]|seguinte|siguiente)(?: (?:item|slide|\
-image|photo|picture|card|imagem|foto|cartao|elemento|diapositiva|\
-imagen|tarjeta))?|(?:item|slide|imagem|foto|cartao|elemento|\
-diapositiva|imagen|tarjeta) (?:seguinte|siguiente|proxim[oa]))$/
-
-PREVIOUS = /^(?:(?:previous|prev|anterior)(?: (?:item|slide|image|\
-photo|picture|card|imagem|foto|cartao|elemento|diapositiva|imagen|\
-tarjeta))?|(?:item|slide|imagem|foto|cartao|elemento|diapositiva|\
-imagen|tarjeta) anterior)$/
-]]></sourcecode>
-  </section>
-
-  <section anchor="b-slider">
-    <name>Sliding Carousels</name>
-    <t>All items are in the page. Marks: "data-snap-slider" (the moving strip), "data-snap-slider-prev" and "data-snap-slider-next" (the arrows), each with the carousel's identifier; "data-snap-slider-dot" "identifier:step"; "data-snap-part" "identifier:n" (a part whose look changes). "snap-sliders" maps the identifier to:</t>
-    <dl newline="false" spacing="normal">
-      <dt>"start":</dt><dd>the step shown in the page.</dd>
-      <dt>"attrs":</dt><dd>names of attributes, among "class", "style", "hidden", "aria-hidden", "aria-current", "aria-selected", "aria-disabled", "disabled" and "tabindex"; a reader ignores any other.</dd>
-      <dt>"parts":</dt><dd>for each step, for each part n, the values of those attributes (null: absent).</dd>
-      <dt>"positions":</dt><dd>null, or for each step { "transform", "left", "top" }: the strip's CSS transform and scroll position.</dd>
-      <dt>"arrows":</dt><dd>for each step, [previous, next], each null or { "cls", "disabled", "aria", "hidden" }: the arrow's "class", disabled state, "aria-disabled" and "hidden".</dd>
-    </dl>
-    <t>A click on an arrow goes one step back or on, stopping at the ends; a click on a dot goes to its step.</t>
-  </section>
-
-  <section anchor="b-sequence">
-    <name>Picture Sequences</name>
-    <t>A reader of pictures with one picture per page. "snap-sequence" is one object: "pictures" (for each page the path of its saved picture, or null), "start", "bars" (null, or for each page the recorded HTML of each navigation bar, or null), "jump" (null, or { "html" }: the site's "go to page" window), "states" (null, or for each page, for each control, [class, class of its parent, disabled, "aria-disabled", [classes of the elements inside it]]), "pictureStep" (-1, 0 or 1: what a click on the picture does) and "modes" (null, or for each view mode a [class, style] for each element it changes).</t>
-    <t>Marks: "data-snap-sequence" (the picture); "data-snap-seq-page" n, from 1 (a link to page n), with "data-snap-seq-step" "1" or "-1" when it means next or previous; "data-snap-seq-current" (the page number); "data-snap-seq-bar" i; "data-snap-seq-control" i; "data-snap-seq-select" (a "select" of the pages); "data-snap-seq-jump" (opens the window, which goes where "data-snap-seq-jump-host" is); "data-snap-mode" i and "data-snap-mode-target" k.</t>
-    <t>Showing a page changes the picture's "src" (none, and "data-snap-missing" set, when it could not be saved), removes its "srcset", puts in the page's bars and control states, and updates the number and the list. Links, the list, the window, the picture (when "pictureStep" is not 0) and the left and right arrow keys (outside form fields) change the page. Without recorded "jump", the window is a plain one with a number field.</t>
-  </section>
-
-  <section anchor="b-other">
-    <name>Lightboxes, Editors and Split Views</name>
-    <dl newline="true" spacing="normal">
-      <dt>Lightbox galleries</dt>
-      <dd>A click on an "a" element with "data-snap-lightbox" shows the picture of its "href" over the page, with Close, Previous and Next among the links with the same value (Escape and the arrow keys too); the caption is "data-caption", else "title", else the "alt" of its picture.</dd>
-      <dt>Code editors</dt>
-      <dd>An editor is saved as "pre" with "data-snap-editor". A button near it whose text is "Copy", "Copy file", "Copy code", "Copy text" or "Copy all" copies its text (in a sandboxed frame this needs the reader's help); one named "word wrap" turns line wrapping on and off.</dd>
-      <dt>Split views</dt>
-      <dd>A handle is an element with "data-resize-handle", "data-panel-resize-handle-id", or "role" "separator" and "tabindex". Dragging it, or the arrow keys (20 pixels a press), resizes the siblings before and after it in a flex box, down to 24 pixels; "data-resize-handle-state" and "data-panel-size" follow where present.</dd>
-    </dl>
-  </section>
+  <t>The markup contract of each standard behaviour, and what a reader does with it, are in a document of its own <xref target="BEHAVIOURS"/>, listed by the registry of <xref target="iana-behaviours"/>. Those documents are normative (<xref target="behaviour-set"/>).</t>
 </section>
 
 <section anchor="changes">
   <name>Changes from -00</name>
   <ul spacing="normal">
-    <li>A reader no longer runs any script of a ".wsnp"; it runs its own implementation of the standard behaviours, whose markup contract is now part of this document (<xref target="file-scripts"/>, <xref target="behaviours"/>). Files are unchanged. What a file loses in a reader is only behaviour that its own scripts had and that <xref target="behaviours"/> does not describe.</li>
-    <li>The standard behaviours are a set that can be extended, by later revisions or through an IANA registry that gives each a name; the manifest has a new <bcp14>OPTIONAL</bcp14> member, "behaviors" (<xref target="behaviour-set"/>, <xref target="iana-behaviours"/>).</li>
+    <li>A reader no longer runs any script of a ".wsnp"; it runs its own implementation of the standard behaviours, whose markup contracts are now published with this document (<xref target="file-scripts"/>, <xref target="behaviour-set"/>). Files are unchanged. What a file loses in a reader is only behaviour that its own scripts had and that no standard behaviour describes.</li>
+    <li>The standard behaviours are a set that can be extended through an IANA registry that gives each a name, each in a document of its own; the manifest has a new <bcp14>OPTIONAL</bcp14> member, "behaviors" (<xref target="behaviour-set"/>, <xref target="iana-behaviours"/>).</li>
+    <li>Basic actions are new: a page can ask, with the attribute "data-wsnp-click", for simple changes of what is shown (<xref target="basic-actions"/>).</li>
     <li>A ".wsnpx" is redefined (no program implemented the earlier definition): three layers, with a state kept apart from the original (<xref target="state"/>); the application is optional, and so are "created", "source", "viewport" and "failed"; a filled-in ".wsnp" keeps its manifest and signature (<xref target="x-conversion"/>).</li>
     <li>"app" has an "id"; "permissions" are objects with "required", "reason" and, for "network", "origins", which replace "app.origins"; "own_fields" is new (<xref target="x-layout"/>).</li>
     <li>Data written by an application goes to "state/data/", no longer to "data/"; the "save" permission writes the state, so it no longer breaks a signature (<xref target="state-data"/>).</li>
@@ -1399,9 +1396,9 @@ imagen|tarjeta) anterior)$/
   <name>Implementation Status</name>
   <t>This section follows the practice of <xref target="RFC7942"/>.</t>
   <ul spacing="normal">
-    <li>PageKeep, a browser extension (https://github.com/asantos43/webpage-snapshot), writes ".wsnp" files: popup, "Save as", ".wsnp". It writes only open ".wsnp" files, not ".wsnpx" or protected ones, and does not write "behaviors". Its offline library is the source of <xref target="behaviours"/>.</li>
+    <li>PageKeep, a browser extension (https://github.com/asantos43/webpage-snapshot), writes ".wsnp" files: popup, "Save as", ".wsnp". It writes only open ".wsnp" files, not ".wsnpx" or protected ones, and writes neither "behaviors" nor "data-wsnp-click". Its offline library is the source of the first behaviour documents <xref target="BEHAVIOURS"/>.</li>
     <li>WSNP Viewer, a desktop application (https://github.com/asantos43/wsnp-viewer), reads ".wsnp" files, and saves and opens protected ones. It was written against revision -00 and does not yet meet every requirement of this one.</li>
-    <li>No program implements ".wsnpx" or the state yet.</li>
+    <li>No program implements ".wsnpx", the state or the basic actions yet.</li>
     <li>Reference tools are in the "tests" folder of the PageKeep repository: "wsnp-check.mjs" validates a ".wsnp" file, and "wsnp-crypt.mjs" implements password protection. Both are plain Node.js modules with no dependency, for readers to reuse.</li>
     <li>The size limits of <xref target="container"/>, the maximum number of iterations and the check of "payload_bytes" before allocation (<xref target="encryption"/>) are newer than these implementations, which do not all enforce them yet.</li>
   </ul>

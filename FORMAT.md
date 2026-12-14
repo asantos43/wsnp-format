@@ -10,6 +10,9 @@ The technical definition of the format is now written as an IETF Internet-Draft 
 A citation such as "`FORMAT.md` section 10" means section 10 of the draft. Sections 1 to 14, with the
 subsections that revision -00 had, keep their numbers in -01; what is new has numbers of its own.
 
+The standard behaviours, each with its markup contract, are the documents of
+[`behaviors/`](behaviors/README.md). They are part of the format.
+
 | Section | Subject |
 | --- | --- |
 | 1 | Introduction and summary |
@@ -18,7 +21,7 @@ subsections that revision -00 had, keep their numbers in -01; what is new has nu
 | 4 | Layout |
 | 5 | Paths |
 | 6 | The manifest |
-| 7 | The page (7.1 scripts of the file and standard behaviours, 7.2 the set of standard behaviours and how it is extended) |
+| 7 | The page (7.1 scripts of the file and standard behaviours, 7.2 the set of standard behaviours and how it is extended, 7.3 basic actions) |
 | 8 | Profiles: `.wsnp` and `.wsnpx` |
 | 8.1 | Layout and manifest of a `.wsnpx` |
 | 8.2 | Scripts (8.2.1 what may be executed) |
@@ -36,6 +39,6 @@ subsections that revision -00 had, keep their numbers in -01; what is new has nu
 | 13 | Security considerations |
 | 14 | IANA considerations (14.3 registry of standard behaviours) |
 | 15 | References |
-| Appendix A | Standard behaviours: markup contract |
+| Appendix A | Standard behaviours: markup contract (a pointer to [`behaviors/`](behaviors/README.md)) |
 | Appendix B | Changes from -00 |
 | Appendix C | Implementation status |
