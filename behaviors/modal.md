@@ -44,5 +44,6 @@ too.
 For comparison only: the [basic actions](../draft-santos-wsnp-format-01.md#basic-actions) are another
 way for a new file to get a simple change of view. This behaviour and its markup stay as they are.
 
-No. `show` and `hide` can open and close a box that `hidden` hides, but that is not a modal window:
-there is no modal `dialog`, no backdrop, no Escape and no Bootstrap display.
+No. A box can be opened and closed with `show` and `hide`, and the page's styles can draw it over the
+page, but it is not a modal window: the rest of the page stays usable from the keyboard, Escape does
+not close it and the focus is not moved.

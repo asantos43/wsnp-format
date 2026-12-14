@@ -82,30 +82,30 @@ Table of Contents
      7.2.  Standard Behaviours . . . . . . . . . . . . . . . . . . .  13
      7.3.  Basic Actions . . . . . . . . . . . . . . . . . . . . . .  14
        7.3.1.  Syntax  . . . . . . . . . . . . . . . . . . . . . . .  15
-       7.3.2.  The Actions . . . . . . . . . . . . . . . . . . . . .  15
-       7.3.3.  Activation  . . . . . . . . . . . . . . . . . . . . .  16
-       7.3.4.  Views, State and Writers  . . . . . . . . . . . . . .  17
-   8.  Profiles: ".wsnp" and ".wsnpx"  . . . . . . . . . . . . . . .  18
-     8.1.  Layout and Manifest of a ".wsnpx" . . . . . . . . . . . .  20
-     8.2.  Scripts . . . . . . . . . . . . . . . . . . . . . . . . .  23
-       8.2.1.  What May Be Executed  . . . . . . . . . . . . . . . .  24
-     8.3.  Opening: The User Decides . . . . . . . . . . . . . . . .  24
-     8.4.  Permissions . . . . . . . . . . . . . . . . . . . . . . .  25
-     8.5.  The Reader API  . . . . . . . . . . . . . . . . . . . . .  26
-     8.6.  Security Policy of a ".wsnpx" . . . . . . . . . . . . . .  28
-     8.7.  From One to the Other . . . . . . . . . . . . . . . . . .  29
-     8.8.  The State . . . . . . . . . . . . . . . . . . . . . . . .  29
-       8.8.1.  Entries . . . . . . . . . . . . . . . . . . . . . . .  29
-       8.8.2.  The "state.json" Object . . . . . . . . . . . . . . .  30
-       8.8.3.  Form Fields . . . . . . . . . . . . . . . . . . . . .  31
-       8.8.4.  Highlights and Notes  . . . . . . . . . . . . . . . .  33
-       8.8.5.  Data Written by an Application  . . . . . . . . . . .  34
-       8.8.6.  Checking the State  . . . . . . . . . . . . . . . . .  34
-       8.8.7.  Signing the State . . . . . . . . . . . . . . . . . .  34
-       8.8.8.  Writing and Sharing . . . . . . . . . . . . . . . . .  35
-     8.9.  Application Identity and Stored Data  . . . . . . . . . .  35
-   9.  Password Protection . . . . . . . . . . . . . . . . . . . . .  36
-     9.1.  Layout of a Protected File  . . . . . . . . . . . . . . .  36
+       7.3.2.  The Actions . . . . . . . . . . . . . . . . . . . . .  16
+       7.3.3.  Activation  . . . . . . . . . . . . . . . . . . . . .  17
+       7.3.4.  Views, State and Writers  . . . . . . . . . . . . . .  18
+   8.  Profiles: ".wsnp" and ".wsnpx"  . . . . . . . . . . . . . . .  19
+     8.1.  Layout and Manifest of a ".wsnpx" . . . . . . . . . . . .  21
+     8.2.  Scripts . . . . . . . . . . . . . . . . . . . . . . . . .  24
+       8.2.1.  What May Be Executed  . . . . . . . . . . . . . . . .  25
+     8.3.  Opening: The User Decides . . . . . . . . . . . . . . . .  25
+     8.4.  Permissions . . . . . . . . . . . . . . . . . . . . . . .  26
+     8.5.  The Reader API  . . . . . . . . . . . . . . . . . . . . .  27
+     8.6.  Security Policy of a ".wsnpx" . . . . . . . . . . . . . .  29
+     8.7.  From One to the Other . . . . . . . . . . . . . . . . . .  30
+     8.8.  The State . . . . . . . . . . . . . . . . . . . . . . . .  30
+       8.8.1.  Entries . . . . . . . . . . . . . . . . . . . . . . .  30
+       8.8.2.  The "state.json" Object . . . . . . . . . . . . . . .  31
+       8.8.3.  Form Fields . . . . . . . . . . . . . . . . . . . . .  32
+       8.8.4.  Highlights and Notes  . . . . . . . . . . . . . . . .  34
+       8.8.5.  Data Written by an Application  . . . . . . . . . . .  35
+       8.8.6.  Checking the State  . . . . . . . . . . . . . . . . .  35
+       8.8.7.  Signing the State . . . . . . . . . . . . . . . . . .  35
+       8.8.8.  Writing and Sharing . . . . . . . . . . . . . . . . .  36
+     8.9.  Application Identity and Stored Data  . . . . . . . . . .  36
+   9.  Password Protection . . . . . . . . . . . . . . . . . . . . .  37
+     9.1.  Layout of a Protected File  . . . . . . . . . . . . . . .  37
 
 
 
@@ -114,37 +114,37 @@ Santos                    Expires 17 June 2027                  [Page 2]
 Internet-Draft                    WSNP                     December 2026
 
 
-     9.2.  Encryption  . . . . . . . . . . . . . . . . . . . . . . .  37
-     9.3.  Rules . . . . . . . . . . . . . . . . . . . . . . . . . .  38
-     9.4.  State and Protected Files . . . . . . . . . . . . . . . .  38
-   10. Readers and Web Apps  . . . . . . . . . . . . . . . . . . . .  38
-     10.1.  Validation . . . . . . . . . . . . . . . . . . . . . . .  40
-     10.2.  Additional Checks for ".wsnpx" . . . . . . . . . . . . .  41
-   11. Versions  . . . . . . . . . . . . . . . . . . . . . . . . . .  42
-   12. Signing the Manifest (1.1)  . . . . . . . . . . . . . . . . .  42
-     12.1.  The File . . . . . . . . . . . . . . . . . . . . . . . .  42
-     12.2.  The Signer . . . . . . . . . . . . . . . . . . . . . . .  43
-     12.3.  Checking . . . . . . . . . . . . . . . . . . . . . . . .  44
-     12.4.  Known Answer . . . . . . . . . . . . . . . . . . . . . .  44
-     12.5.  Changing a Signed File . . . . . . . . . . . . . . . . .  45
-   13. Security Considerations . . . . . . . . . . . . . . . . . . .  45
-     13.1.  Untrusted Content  . . . . . . . . . . . . . . . . . . .  45
-     13.2.  Integrity and Signatures . . . . . . . . . . . . . . . .  45
-     13.3.  Password Protection  . . . . . . . . . . . . . . . . . .  46
-     13.4.  Privacy  . . . . . . . . . . . . . . . . . . . . . . . .  46
-     13.5.  Scripts and the Network  . . . . . . . . . . . . . . . .  47
-     13.6.  State and Stored Data  . . . . . . . . . . . . . . . . .  47
-   14. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  47
-     14.1.  application/vnd.wsnp+zip . . . . . . . . . . . . . . . .  47
-     14.2.  application/vnd.wsnp.x+zip . . . . . . . . . . . . . . .  48
-     14.3.  WSNP Standard Behaviours Registry  . . . . . . . . . . .  49
-   15. References  . . . . . . . . . . . . . . . . . . . . . . . . .  50
-     15.1.  Normative References . . . . . . . . . . . . . . . . . .  50
-     15.2.  Informative References . . . . . . . . . . . . . . . . .  52
-   Appendix A.  Standard Behaviours: Markup Contract . . . . . . . .  54
-   Appendix B.  Changes from -00 . . . . . . . . . . . . . . . . . .  54
-   Appendix C.  Implementation Status  . . . . . . . . . . . . . . .  55
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  55
+     9.2.  Encryption  . . . . . . . . . . . . . . . . . . . . . . .  38
+     9.3.  Rules . . . . . . . . . . . . . . . . . . . . . . . . . .  39
+     9.4.  State and Protected Files . . . . . . . . . . . . . . . .  39
+   10. Readers and Web Apps  . . . . . . . . . . . . . . . . . . . .  39
+     10.1.  Validation . . . . . . . . . . . . . . . . . . . . . . .  41
+     10.2.  Additional Checks for ".wsnpx" . . . . . . . . . . . . .  42
+   11. Versions  . . . . . . . . . . . . . . . . . . . . . . . . . .  43
+   12. Signing the Manifest (1.1)  . . . . . . . . . . . . . . . . .  43
+     12.1.  The File . . . . . . . . . . . . . . . . . . . . . . . .  43
+     12.2.  The Signer . . . . . . . . . . . . . . . . . . . . . . .  44
+     12.3.  Checking . . . . . . . . . . . . . . . . . . . . . . . .  45
+     12.4.  Known Answer . . . . . . . . . . . . . . . . . . . . . .  45
+     12.5.  Changing a Signed File . . . . . . . . . . . . . . . . .  46
+   13. Security Considerations . . . . . . . . . . . . . . . . . . .  46
+     13.1.  Untrusted Content  . . . . . . . . . . . . . . . . . . .  46
+     13.2.  Integrity and Signatures . . . . . . . . . . . . . . . .  46
+     13.3.  Password Protection  . . . . . . . . . . . . . . . . . .  47
+     13.4.  Privacy  . . . . . . . . . . . . . . . . . . . . . . . .  47
+     13.5.  Scripts and the Network  . . . . . . . . . . . . . . . .  48
+     13.6.  State and Stored Data  . . . . . . . . . . . . . . . . .  48
+   14. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  48
+     14.1.  application/vnd.wsnp+zip . . . . . . . . . . . . . . . .  48
+     14.2.  application/vnd.wsnp.x+zip . . . . . . . . . . . . . . .  49
+     14.3.  WSNP Standard Behaviours Registry  . . . . . . . . . . .  50
+   15. References  . . . . . . . . . . . . . . . . . . . . . . . . .  51
+     15.1.  Normative References . . . . . . . . . . . . . . . . . .  51
+     15.2.  Informative References . . . . . . . . . . . . . . . . .  54
+   Appendix A.  Standard Behaviours: Markup Contract . . . . . . . .  55
+   Appendix B.  Changes from -00 . . . . . . . . . . . . . . . . . .  55
+   Appendix C.  Implementation Status  . . . . . . . . . . . . . . .  56
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  57
 
 1.  Introduction
 
@@ -803,34 +803,34 @@ Internet-Draft                    WSNP                     December 2026
    with the case-sensitive strings of [RFC7405]:
 
    actions      = *ws action *ws *( ";" *ws action *ws ) [ ";" *ws ]
-   action       = show / hide / toggle / toggle-class /
-                  next / previous / swap
+   action       = show / hide / toggle / toggle-class / add-class /
+                  remove-class / next / previous / swap
    show         = %s"show" 1*ws target
    hide         = %s"hide" 1*ws target
    toggle       = %s"toggle" 1*ws target
    toggle-class = %s"toggle-class" 1*ws name 1*ws target
+   add-class    = %s"add-class" 1*ws name 1*ws target
+   remove-class = %s"remove-class" 1*ws name 1*ws target
    next         = %s"next" 1*ws target
    previous     = %s"previous" 1*ws target
    swap         = %s"swap" 1*ws target 1*ws target
    target       = "#" name
    name         = 1*name-char
-   name-char    = %x21-3A / %x3C-7E
-                  ; visible ASCII characters except ";"
+   name-char    = %x21-3A / %x3C-7E / %xA1-167F / %x1681-1FFF /
+                  %x200B-2027 / %x202A-202E / %x2030-205E /
+                  %x2060-2FFF / %x3001-D7FF / %xE000-10FFFF
+                  ; any Unicode scalar value but ";", the controls
+                  ; and the white space characters
    ws           = %x09 / %x0A / %x0C / %x0D / %x20
                   ; the ASCII whitespace of HTML
 
-   A "target" names the first element of the same document whose "id" is
-   exactly the "name".  Only elements with such an "id" can be targets:
-   there are no selectors.  An action has no condition, repetition,
-   expression, address or stored value.
 
-7.3.2.  The Actions
 
-   "show #x"
-      Removes the "hidden" attribute of x.
 
-   "hide #x"
-      Gives x the "hidden" attribute.
+
+
+
+
 
 
 
@@ -842,6 +842,41 @@ Santos                    Expires 17 June 2027                 [Page 15]
 Internet-Draft                    WSNP                     December 2026
 
 
+   The terminal values are Unicode code points, those of the attribute's
+   value as the HTML parser gives it.  A "name" is any sequence of
+   Unicode scalar values that holds none of the following: ";" (U+003B);
+   a control character (general category Cc: U+0000 to U+001F and U+007F
+   to U+009F); or a character with the Unicode property White_Space
+   (U+0009 to U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000 to U+200A,
+   U+2028, U+2029, U+202F, U+205F and U+3000) [UNICODE].  So a name may
+   hold accented letters and any script.  Only the five characters of
+   "ws" separate the parts of a list.  A reader does not use a
+   programming language's own idea of white space to split or trim the
+   value, which may differ: U+FEFF, for one, is part of a name.
+
+   A "target" names the first element of the same document whose "id" is
+   equal to the "name".  The "name" of a class is equal to a class of an
+   element when it is equal to one of the parts of its "class"
+   attribute, which HTML separates by ASCII white space.  Both are
+   compared code point for code point, with no Unicode normalization and
+   no case folding: a letter written as one code point is not equal to
+   the same letter written as a letter and a combining mark.  A "name"
+   is not a URL or a selector, so nothing in it is percent-decoded or
+   unescaped.  A writer writes a name in an action exactly as in the
+   "id" or "class" it refers to.
+
+   Only elements with an "id" that is such a "name" can be targets:
+   there are no selectors.  An action has no condition, repetition,
+   expression, address or stored value.
+
+7.3.2.  The Actions
+
+   "show #x"
+      Removes the "hidden" attribute of x.
+
+   "hide #x"
+      Gives x the "hidden" attribute.
+
    "toggle #x"
       Does "show" when x has the "hidden" attribute, and "hide" when it
       has not.
@@ -849,6 +884,23 @@ Internet-Draft                    WSNP                     December 2026
    "toggle-class c #x"
       Adds the class c to x when x does not have it, and removes it when
       it does.
+
+   "add-class c #x"
+      Adds the class c to x.  When x has it already, nothing changes,
+      and that is not an error.
+
+
+
+
+
+Santos                    Expires 17 June 2027                 [Page 16]
+
+Internet-Draft                    WSNP                     December 2026
+
+
+   "remove-class c #x"
+      Removes the class c from x.  When x does not have it, nothing
+      changes, and that is not an error.
 
    "next #g" and "previous #g"
       The items of g are its child elements other than "script", "style"
@@ -890,23 +942,23 @@ Internet-Draft                    WSNP                     December 2026
    The reader then reads the whole list and looks up every target,
    before it applies the first action.  When the value matches the
    syntax and every action can be applied to its targets, it applies
-
-
-
-Santos                    Expires 17 June 2027                 [Page 16]
-
-Internet-Draft                    WSNP                     December 2026
-
-
    them in order, and cancels what the click would otherwise do:
    following a link, or submitting or resetting a form.  Otherwise, when
    any action is unknown or malformed, names no element, or does not fit
    what it names (the "swap" rules), it applies none of them: it ignores
+
+
+
+Santos                    Expires 17 June 2027                 [Page 17]
+
+Internet-Draft                    WSNP                     December 2026
+
+
    the list, and the click does what it would do without the attribute.
    So a list is never half applied.  An action that finds nothing to
-   change ("show" on what is shown, "next" on the last item) does not
-   stop the others.  An action cannot name what an earlier action of the
-   same list puts in the page.
+   change ("show" on what is shown, "add-class" of a class that is
+   there, "next" on the last item) does not stop the others.  An action
+   cannot name what an earlier action of the same list puts in the page.
 
    Keyboard.  A browser already turns Enter and Space on a "button", and
    Enter on a link, into a click.  A writer SHOULD put the attribute on
@@ -918,10 +970,13 @@ Internet-Draft                    WSNP                     December 2026
    focus, and treats Enter and Space pressed while it has the focus as a
    click.  A writer SHOULD give such an element "role" "button".
 
-   Accessibility.  When a list adds or removes "hidden" on an element,
-   the reader sets "aria-expanded", on each element of that document
-   that has "data-wsnp-click", "aria-expanded" and an "aria-controls"
-   equal to the "id" of that element, to "true" when the element is now
+   Accessibility.  A class changes the look only: no action updates an
+   attribute such as "aria-selected" or "aria-pressed", so a writer that
+   uses one changes it with "swap", whose fragment records it, or leaves
+   it out.  When a list adds or removes "hidden" on an element, the
+   reader sets "aria-expanded", on each element of that document that
+   has "data-wsnp-click", "aria-expanded" and an "aria-controls" equal
+   to the "id" of that element, to "true" when the element is now
    without "hidden" and to "false" when not.  When "swap" removes the
    element that had the focus and puts in one with the same "id" that
    can take it, the reader SHOULD give it the focus.
@@ -949,7 +1004,8 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 17]
+
+Santos                    Expires 17 June 2027                 [Page 18]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1005,7 +1061,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 18]
+Santos                    Expires 17 June 2027                 [Page 19]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1061,7 +1117,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 19]
+Santos                    Expires 17 June 2027                 [Page 20]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1117,7 +1173,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 20]
+Santos                    Expires 17 June 2027                 [Page 21]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1173,7 +1229,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 21]
+Santos                    Expires 17 June 2027                 [Page 22]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1229,7 +1285,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 22]
+Santos                    Expires 17 June 2027                 [Page 23]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1285,7 +1341,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 23]
+Santos                    Expires 17 June 2027                 [Page 24]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1341,7 +1397,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 24]
+Santos                    Expires 17 June 2027                 [Page 25]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1397,7 +1453,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 25]
+Santos                    Expires 17 June 2027                 [Page 26]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1453,7 +1509,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 26]
+Santos                    Expires 17 June 2027                 [Page 27]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1509,7 +1565,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 27]
+Santos                    Expires 17 June 2027                 [Page 28]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1565,7 +1621,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 28]
+Santos                    Expires 17 June 2027                 [Page 29]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1621,7 +1677,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 29]
+Santos                    Expires 17 June 2027                 [Page 30]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1677,7 +1733,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 30]
+Santos                    Expires 17 June 2027                 [Page 31]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1733,7 +1789,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 31]
+Santos                    Expires 17 June 2027                 [Page 32]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1789,7 +1845,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 32]
+Santos                    Expires 17 June 2027                 [Page 33]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1845,7 +1901,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 33]
+Santos                    Expires 17 June 2027                 [Page 34]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1901,7 +1957,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 34]
+Santos                    Expires 17 June 2027                 [Page 35]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -1957,7 +2013,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 35]
+Santos                    Expires 17 June 2027                 [Page 36]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2013,7 +2069,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 36]
+Santos                    Expires 17 June 2027                 [Page 37]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2069,7 +2125,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 37]
+Santos                    Expires 17 June 2027                 [Page 38]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2125,7 +2181,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 38]
+Santos                    Expires 17 June 2027                 [Page 39]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2181,7 +2237,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 39]
+Santos                    Expires 17 June 2027                 [Page 40]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2237,7 +2293,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 40]
+Santos                    Expires 17 June 2027                 [Page 41]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2293,7 +2349,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 41]
+Santos                    Expires 17 June 2027                 [Page 42]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2349,7 +2405,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 42]
+Santos                    Expires 17 June 2027                 [Page 43]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2405,7 +2461,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 43]
+Santos                    Expires 17 June 2027                 [Page 44]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2461,7 +2517,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 44]
+Santos                    Expires 17 June 2027                 [Page 45]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2517,7 +2573,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 45]
+Santos                    Expires 17 June 2027                 [Page 46]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2573,7 +2629,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 46]
+Santos                    Expires 17 June 2027                 [Page 47]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2629,7 +2685,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 47]
+Santos                    Expires 17 June 2027                 [Page 48]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2685,7 +2741,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 48]
+Santos                    Expires 17 June 2027                 [Page 49]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2741,7 +2797,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 49]
+Santos                    Expires 17 June 2027                 [Page 50]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2797,7 +2853,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 50]
+Santos                    Expires 17 June 2027                 [Page 51]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2853,7 +2909,7 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-Santos                    Expires 17 June 2027                 [Page 51]
+Santos                    Expires 17 June 2027                 [Page 52]
 
 Internet-Draft                    WSNP                     December 2026
 
@@ -2892,6 +2948,9 @@ Internet-Draft                    WSNP                     December 2026
               Standard Annex #15,
               <https://www.unicode.org/reports/tr15/>.
 
+   [UNICODE]  The Unicode Consortium, "The Unicode Standard",
+              <https://www.unicode.org/versions/latest/>.
+
    [WEBCRYPTO]
               W3C, "Web Cryptography API",
               <https://www.w3.org/TR/WebCryptoAPI/>.
@@ -2904,15 +2963,14 @@ Internet-Draft                    WSNP                     December 2026
               <https://pkware.cachefly.net/webdocs/casestudies/
               APPNOTE.TXT>.
 
-15.2.  Informative References
 
 
-
-
-Santos                    Expires 17 June 2027                 [Page 52]
+Santos                    Expires 17 June 2027                 [Page 53]
 
 Internet-Draft                    WSNP                     December 2026
 
+
+15.2.  Informative References
 
    [COMPRESSION]
               WHATWG, "Compression Standard",
@@ -2958,17 +3016,20 @@ Internet-Draft                    WSNP                     December 2026
               DOI 10.17487/RFC9110, June 2022,
               <https://www.rfc-editor.org/info/rfc9110>.
 
+
+
+
+
+
+Santos                    Expires 17 June 2027                 [Page 54]
+
+Internet-Draft                    WSNP                     December 2026
+
+
    [SIGNING-DESIGN]
               Santos, A., "Protecting the metadata: a signed manifest",
               2026, <https://github.com/asantos43/wsnp-format/blob/main/
               MANIFEST-SIGNING.md>.
-
-
-
-Santos                    Expires 17 June 2027                 [Page 53]
-
-Internet-Draft                    WSNP                     December 2026
-
 
    [WASM]     W3C, "WebAssembly Core Specification",
               <https://www.w3.org/TR/wasm-core/>.
@@ -2995,7 +3056,9 @@ Appendix B.  Changes from -00
       (Section 7.2, Section 14.3).
 
    *  Basic actions are new: a page can ask, with the attribute "data-
-      wsnp-click", for simple changes of what is shown (Section 7.3).
+      wsnp-click", for simple changes of what is shown (showing and
+      hiding, classes, the next and previous item, a recorded fragment)
+      (Section 7.3).
 
    *  A ".wsnpx" is redefined (no program implemented the earlier
       definition): three layers, with a state kept apart from the
@@ -3011,20 +3074,20 @@ Appendix B.  Changes from -00
       "data/"; the "save" permission writes the state, so it no longer
       breaks a signature (Section 8.8.5).
 
+
+
+
+Santos                    Expires 17 June 2027                 [Page 55]
+
+Internet-Draft                    WSNP                     December 2026
+
+
    *  Stored data is tied to "app.id" and the signer's key, or to the
       one file when unsigned (Section 8.9).
 
    *  The reader API gains "data.list", "file.open" and "print", "info"
       lists the calls, and the results of all calls are defined
       (Section 8.5).
-
-
-
-
-Santos                    Expires 17 June 2027                 [Page 54]
-
-Internet-Draft                    WSNP                     December 2026
-
 
    *  Application scripts live in "app/" only; "allow-downloads" is gone
       from the sandbox (Section 8.2, Section 8.6).
@@ -3065,6 +3128,16 @@ Appendix C.  Implementation Status
       crypt.mjs" implements password protection.  Both are plain Node.js
       modules with no dependency, for readers to reuse.
 
+
+
+
+
+
+Santos                    Expires 17 June 2027                 [Page 56]
+
+Internet-Draft                    WSNP                     December 2026
+
+
    *  The size limits of Section 2, the maximum number of iterations and
       the check of "payload_bytes" before allocation (Section 9.2) are
       newer than these implementations, which do not all enforce them
@@ -3074,14 +3147,6 @@ Author's Address
 
    Anderson Santos
    Email: asantos35@gmail.com
-
-
-
-Santos                    Expires 17 June 2027                 [Page 55]
-
-Internet-Draft                    WSNP                     December 2026
-
-
    URI:   https://github.com/asantos43/wsnp-format
 
 
@@ -3124,13 +3189,4 @@ Internet-Draft                    WSNP                     December 2026
 
 
 
-
-
-
-
-
-
-
-
-
-Santos                    Expires 17 June 2027                 [Page 56]
+Santos                    Expires 17 June 2027                 [Page 57]

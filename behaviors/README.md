@@ -11,8 +11,8 @@ registry of names is Section 14.3. **The documents of this folder are part of th
 normative.** A new behaviour needs one document here and one line in the list below; the draft does
 not change.
 
-For simple changes of view (show, hide, turn a class over, next and previous, put in a recorded
-fragment) a new file may not need a behaviour at all: see the
+For simple changes of view (show, hide, add, remove or turn over a class, next and previous, put in a
+recorded fragment) a new file may not need a behaviour at all: see the
 [basic actions](../draft-santos-wsnp-format-01.md#basic-actions).
 
 ## Requirements
@@ -34,20 +34,23 @@ behaviour, with a new name.
 
 | Name | What it restores | With the basic actions |
 | --- | --- | --- |
-| [`tabs`](tabs.md) | tabs and their panels | partly: the panels, not the selected tab's state |
+| [`tabs`](tabs.md) | tabs and their panels | yes, but for `data-state` on panels; `aria-selected` needs `swap` |
 | [`disclosure`](disclosure.md) | parts that open and close, and links to a fragment | partly: opening and closing, not fragment links |
-| [`toggles`](toggles.md) | Bootstrap dropdowns, collapses and tabs | partly: a single collapse or menu |
+| [`toggles`](toggles.md) | Bootstrap dropdowns, collapses and tabs | partly: the classes, not the ARIA state |
 | [`modal`](modal.md) | modal windows | no (only a box that is not modal) |
-| [`choices`](choices.md) | questions that change the page | only one question on its own |
+| [`choices`](choices.md) | questions that change the page | partly: not a part that depends on two separate answers |
 | [`pager`](pager.md) | carousels with one item in the page | yes, with the items written into the page |
-| [`slider`](slider.md) | sliding carousels | no |
+| [`slider`](slider.md) | sliding carousels | no (one item at a time, without sliding) |
 | [`sequence`](sequence.md) | picture sequences | partly: stepping, with the pictures written into the page |
 | [`lightbox`](lightbox.md) | lightbox galleries | partly: an overlay written into the page |
 | [`editors`](editors.md) | code editors: copying and word wrap | partly: word wrap, not copying |
 | [`splitter`](splitter.md) | split views | no |
 
 The last column says whether a new page could get the same with the basic actions. It changes nothing
-for existing files, which carry the markup of the behaviours.
+for existing files, which carry the markup of the behaviours. The column and the notes in each document
+are about what the actions do directly: as `swap` puts in any recorded fragment, a writer can also
+record each state of a part as a fragment of its own, at the price of repeating its content, of losing
+what the reader had typed in it, and of having no transition.
 
 These first behaviours come from the offline library of
 [PageKeep](https://github.com/asantos43/webpage-snapshot).

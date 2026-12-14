@@ -56,26 +56,20 @@ are matched by the question they hold, else by `id`, else by element name, class
 For comparison only: the [basic actions](../draft-santos-wsnp-format-01.md#basic-actions) are another
 way for a new file to get a simple change of view. This behaviour and its markup stay as they are.
 
-Only the simplest case. One question whose whole area can be replaced can be written with a
-fragment for each option:
+Partly, and enough for many forms with radio buttons and check boxes. When every part can be written
+into the page, each answer shows and hides its own part, so the answers to other questions stay, and a
+question inside a part comes with it:
 
 ```html
-<div id="area">
-  <label><input type="radio" name="ready" id="r-yes" data-wsnp-click="swap #area #yes"> Yes</label>
-  <label><input type="radio" name="ready" id="r-no" data-wsnp-click="swap #area #no"> No</label>
-</div>
-<template id="yes">
-  <label><input type="radio" name="ready" id="r-yes" checked data-wsnp-click="swap #area #yes"> Yes</label>
-  <label><input type="radio" name="ready" id="r-no" data-wsnp-click="swap #area #no"> No</label>
+<label><input type="radio" name="ready" data-wsnp-click="show #then; hide #later"> Yes</label>
+<label><input type="radio" name="ready" data-wsnp-click="show #later; hide #then"> No</label>
+<div id="then" hidden>
   <p>Then go on.</p>
-</template>
-<template id="no">
-  <label><input type="radio" name="ready" id="r-yes" data-wsnp-click="swap #area #yes"> Yes</label>
-  <label><input type="radio" name="ready" id="r-no" checked data-wsnp-click="swap #area #no"> No</label>
-  <p>Come back later.</p>
-</template>
+  <label><input type="checkbox" data-wsnp-click="toggle #extra"> Tell me more</label>
+  <p id="extra" hidden>More.</p>
+</div>
+<div id="later" hidden><p>Come back later.</p></div>
 ```
 
-A `swap` replaces everything in the region, so it cannot keep the answers to other questions, and
-there are no conditions, so it cannot follow from one question to another. A form to be filled in
-should use the behaviour.
+There are no conditions, so a part that depends on two separate answers cannot be written this way. No
+action sets `aria-checked` on a control with `role` `radio`, `checkbox` or `switch`.

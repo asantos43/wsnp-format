@@ -529,24 +529,33 @@ The value of the attribute is a list of actions. In ABNF [\[RFC5234\]](#ref-RFC5
 
 ```abnf
 actions      = *ws action *ws *( ";" *ws action *ws ) [ ";" *ws ]
-action       = show / hide / toggle / toggle-class /
-               next / previous / swap
+action       = show / hide / toggle / toggle-class / add-class /
+               remove-class / next / previous / swap
 show         = %s"show" 1*ws target
 hide         = %s"hide" 1*ws target
 toggle       = %s"toggle" 1*ws target
 toggle-class = %s"toggle-class" 1*ws name 1*ws target
+add-class    = %s"add-class" 1*ws name 1*ws target
+remove-class = %s"remove-class" 1*ws name 1*ws target
 next         = %s"next" 1*ws target
 previous     = %s"previous" 1*ws target
 swap         = %s"swap" 1*ws target 1*ws target
 target       = "#" name
 name         = 1*name-char
-name-char    = %x21-3A / %x3C-7E
-               ; visible ASCII characters except ";"
+name-char    = %x21-3A / %x3C-7E / %xA1-167F / %x1681-1FFF /
+               %x200B-2027 / %x202A-202E / %x2030-205E /
+               %x2060-2FFF / %x3001-D7FF / %xE000-10FFFF
+               ; any Unicode scalar value but ";", the controls
+               ; and the white space characters
 ws           = %x09 / %x0A / %x0C / %x0D / %x20
                ; the ASCII whitespace of HTML
 ```
 
-A "target" names the first element of the same document whose "id" is exactly the "name". Only elements with such an "id" can be targets: there are no selectors. An action has no condition, repetition, expression, address or stored value.
+The terminal values are Unicode code points, those of the attribute's value as the HTML parser gives it. A "name" is any sequence of Unicode scalar values that holds none of the following: ";" (U+003B); a control character (general category Cc: U+0000 to U+001F and U+007F to U+009F); or a character with the Unicode property White\_Space (U+0009 to U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F and U+3000) [\[UNICODE\]](#ref-UNICODE). So a name may hold accented letters and any script. Only the five characters of "ws" separate the parts of a list. A reader does not use a programming language's own idea of white space to split or trim the value, which may differ: U+FEFF, for one, is part of a name.
+
+A "target" names the first element of the same document whose "id" is equal to the "name". The "name" of a class is equal to a class of an element when it is equal to one of the parts of its "class" attribute, which HTML separates by ASCII white space. Both are compared code point for code point, with no Unicode normalization and no case folding: a letter written as one code point is not equal to the same letter written as a letter and a combining mark. A "name" is not a URL or a selector, so nothing in it is percent-decoded or unescaped. A writer writes a name in an action exactly as in the "id" or "class" it refers to.
+
+Only elements with an "id" that is such a "name" can be targets: there are no selectors. An action has no condition, repetition, expression, address or stored value.
 
 <a id="action-list"></a>
 
@@ -568,6 +577,14 @@ A "target" names the first element of the same document whose "id" is exactly th
 
   Adds the class c to x when x does not have it, and removes it when it does.
 
+- **"add-class c #x"**
+
+  Adds the class c to x. When x has it already, nothing changes, and that is not an error.
+
+- **"remove-class c #x"**
+
+  Removes the class c from x. When x does not have it, nothing changes, and that is not an error.
+
 - **"next #g" and "previous #g"**
 
   The items of g are its child elements other than "script", "style" and "template" elements, and the current item is the first one without "hidden". "next" goes to the item after the current one and "previous" to the one before: that item loses "hidden" and every other item gets it. On the last item "next" does nothing, and on the first "previous" does nothing. When every item is hidden, "next" shows the first and "previous" the last.
@@ -586,11 +603,11 @@ Besides "hidden", the classes, the children of a region and "aria-expanded" ([Se
 
 A click activates the closest element, from the one clicked up to the root, that has "data-wsnp-click" or is an "a" or "area" element with "href", or a "button", "input", "select", "textarea", "label" or "summary" element. Actions are applied only when that element has "data-wsnp-click", so a link or a control inside it keeps what it does.
 
-The reader then reads the whole list and looks up every target, before it applies the first action. When the value matches the syntax and every action can be applied to its targets, it applies them in order, and cancels what the click would otherwise do: following a link, or submitting or resetting a form. Otherwise, when any action is unknown or malformed, names no element, or does not fit what it names (the "swap" rules), it applies none of them: it ignores the list, and the click does what it would do without the attribute. So a list is never half applied. An action that finds nothing to change ("show" on what is shown, "next" on the last item) does not stop the others. An action cannot name what an earlier action of the same list puts in the page.
+The reader then reads the whole list and looks up every target, before it applies the first action. When the value matches the syntax and every action can be applied to its targets, it applies them in order, and cancels what the click would otherwise do: following a link, or submitting or resetting a form. Otherwise, when any action is unknown or malformed, names no element, or does not fit what it names (the "swap" rules), it applies none of them: it ignores the list, and the click does what it would do without the attribute. So a list is never half applied. An action that finds nothing to change ("show" on what is shown, "add-class" of a class that is there, "next" on the last item) does not stop the others. An action cannot name what an earlier action of the same list puts in the page.
 
 Keyboard. A browser already turns Enter and Space on a "button", and Enter on a link, into a click. A writer SHOULD put the attribute on a "button" element of type "button". When a value that matches the syntax is on an element other than "a" or "area" with "href", "button", "input", "select", "textarea" and "summary", one that a "swap" put in included, the reader MUST make that element operable from the keyboard: it gives it "tabindex" 0 when it cannot take the focus, and treats Enter and Space pressed while it has the focus as a click. A writer SHOULD give such an element "role" "button".
 
-Accessibility. When a list adds or removes "hidden" on an element, the reader sets "aria-expanded", on each element of that document that has "data-wsnp-click", "aria-expanded" and an "aria-controls" equal to the "id" of that element, to "true" when the element is now without "hidden" and to "false" when not. When "swap" removes the element that had the focus and puts in one with the same "id" that can take it, the reader SHOULD give it the focus.
+Accessibility. A class changes the look only: no action updates an attribute such as "aria-selected" or "aria-pressed", so a writer that uses one changes it with "swap", whose fragment records it, or leaves it out. When a list adds or removes "hidden" on an element, the reader sets "aria-expanded", on each element of that document that has "data-wsnp-click", "aria-expanded" and an "aria-controls" equal to the "id" of that element, to "true" when the element is now without "hidden" and to "false" when not. When "swap" removes the element that had the focus and puts in one with the same "id" that can take it, the reader SHOULD give it the focus.
 
 <a id="action-limits"></a>
 
@@ -1767,6 +1784,8 @@ The registration policy is Specification Required [\[RFC8126\]](#ref-RFC8126). T
 
 - <a id="ref-UAX15"></a> **\[UAX15\]** Unicode Consortium, "Unicode Normalization Forms", Unicode Standard Annex #15, <https://www.unicode.org/reports/tr15/>.
 
+- <a id="ref-UNICODE"></a> **\[UNICODE\]** The Unicode Consortium, "The Unicode Standard", <https://www.unicode.org/versions/latest/>.
+
 - <a id="ref-WEBCRYPTO"></a> **\[WEBCRYPTO\]** W3C, "Web Cryptography API", <https://www.w3.org/TR/WebCryptoAPI/>.
 
 - <a id="ref-WEBRTC"></a> **\[WEBRTC\]** W3C, "WebRTC: Real-Time Communication in Browsers", <https://www.w3.org/TR/webrtc/>.
@@ -1817,7 +1836,7 @@ The markup contract of each standard behaviour, and what a reader does with it, 
 
 - The standard behaviours are a set that can be extended through an IANA registry that gives each a name, each in a document of its own; the manifest has a new OPTIONAL member, "behaviors" ([Section 7.2](#behaviour-set), [Section 14.3](#iana-behaviours)).
 
-- Basic actions are new: a page can ask, with the attribute "data-wsnp-click", for simple changes of what is shown ([Section 7.3](#basic-actions)).
+- Basic actions are new: a page can ask, with the attribute "data-wsnp-click", for simple changes of what is shown (showing and hiding, classes, the next and previous item, a recorded fragment) ([Section 7.3](#basic-actions)).
 
 - A ".wsnpx" is redefined (no program implemented the earlier definition): three layers, with a state kept apart from the original ([Section 8.8](#state)); the application is optional, and so are "created", "source", "viewport" and "failed"; a filled-in ".wsnp" keeps its manifest and signature ([Section 8.7](#x-conversion)).
 

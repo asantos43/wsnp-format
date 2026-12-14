@@ -40,14 +40,42 @@ first.
 For comparison only: the [basic actions](../draft-santos-wsnp-format-01.md#basic-actions) are another
 way for a new file to get a simple change of view. This behaviour and its markup stay as they are.
 
-Partly. Showing one panel and hiding the others can be written with `show` and `hide`:
+Yes for the tabs and their panels, but for `data-state` on a panel. `swap` puts in a recorded copy of
+the row of tabs with one of them selected, which carries `aria-selected` and whatever else the
+behaviour would set on the tabs, and `show` and `hide` do the panels:
 
 ```html
-<button type="button" data-wsnp-click="show #one; hide #two">One</button>
-<button type="button" data-wsnp-click="show #two; hide #one">Two</button>
+<div id="row" role="tablist">
+  <button type="button" role="tab" id="tab-one" aria-selected="true" aria-controls="one"
+          data-wsnp-click="swap #row #row-one; show #one; hide #two">One</button>
+  <button type="button" role="tab" id="tab-two" aria-selected="false" aria-controls="two"
+          data-wsnp-click="swap #row #row-two; show #two; hide #one">Two</button>
+</div>
+<div role="tabpanel" id="one">First panel</div>
+<div role="tabpanel" id="two" hidden>Second panel</div>
+<template id="row-one">
+  <button type="button" role="tab" id="tab-one" aria-selected="true" aria-controls="one"
+          data-wsnp-click="swap #row #row-one; show #one; hide #two">One</button>
+  <button type="button" role="tab" id="tab-two" aria-selected="false" aria-controls="two"
+          data-wsnp-click="swap #row #row-two; show #two; hide #one">Two</button>
+</template>
+<template id="row-two">
+  <button type="button" role="tab" id="tab-one" aria-selected="false" aria-controls="one"
+          data-wsnp-click="swap #row #row-one; show #one; hide #two">One</button>
+  <button type="button" role="tab" id="tab-two" aria-selected="true" aria-controls="two"
+          data-wsnp-click="swap #row #row-two; show #two; hide #one">Two</button>
+</template>
 ```
 
-The basic actions set none of `aria-selected`, `tabindex`, `data-state` or `data-selected`, and they
-cannot give the selected tab its look: `toggle-class` turns a class over, it does not set it. A page
-can get the look and the attributes by swapping the whole row of tabs for a recorded copy of it with
-that tab selected.
+`add-class` and `remove-class` alone give the look of the selected tab, not `aria-selected`: no action
+sets an attribute, so a screen reader is not told which tab is selected. That will do for plain
+buttons, which promise no such thing:
+
+```html
+<button type="button" id="b-one" class="active"
+        data-wsnp-click="add-class active #b-one; remove-class active #b-two; show #one; hide #two">One</button>
+<button type="button" id="b-two"
+        data-wsnp-click="add-class active #b-two; remove-class active #b-one; show #two; hide #one">Two</button>
+<div id="one">First panel</div>
+<div id="two" hidden>Second panel</div>
+```

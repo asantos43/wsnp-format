@@ -49,4 +49,4 @@ Partly. One control and its panel can be written with `toggle`, and the reader k
 ```
 
 "Expand all" can be a list of `show` actions. The basic actions do not update `data-state` or
-`data-open`, do not turn a chevron, and do not open what hides the target of a fragment link.
+`data-open`, and they do not open what hides the target of a fragment link.

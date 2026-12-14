@@ -55,6 +55,17 @@ too.
 For comparison only: the [basic actions](../draft-santos-wsnp-format-01.md#basic-actions) are another
 way for a new file to get a simple change of view. This behaviour and its markup stay as they are.
 
-No. The strip's position and the attributes recorded for each step are beyond the basic actions.
-Only a simpler presentation, one item at a time, can be written (see [`pager`](pager.md)), and its
-dots cannot show which one is current.
+No, not as a sliding carousel: nothing moves the strip. One item at a time can be shown, with dots
+that mark the current one:
+
+```html
+<button type="button" id="d-one" class="on"
+        data-wsnp-click="show #one; hide #two; add-class on #d-one; remove-class on #d-two">1</button>
+<button type="button" id="d-two"
+        data-wsnp-click="show #two; hide #one; add-class on #d-two; remove-class on #d-one">2</button>
+<div id="one">One</div>
+<div id="two" hidden>Two</div>
+```
+
+Arrows can be written too (see [`pager`](pager.md)), but `next` and `previous` do not move the mark of
+the dots.
