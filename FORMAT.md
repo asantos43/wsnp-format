@@ -21,7 +21,7 @@ The standard behaviours, each with its markup contract, are the documents of
 | 4 | Layout |
 | 5 | Paths |
 | 6 | The manifest |
-| 7 | The page (7.1 scripts of the file and standard behaviours, 7.2 the set of standard behaviours and how it is extended, 7.3 basic actions) |
+| 7 | The page (7.1 scripts of the file and standard behaviours, 7.2 the set of standard behaviours and how it is extended, 7.3 basic actions: the click, change, key and hover triggers) |
 | 8 | Profiles: `.wsnp` and `.wsnpx` |
 | 8.1 | Layout and manifest of a `.wsnpx` |
 | 8.2 | Scripts (8.2.1 what may be executed) |

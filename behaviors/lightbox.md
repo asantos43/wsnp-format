@@ -37,4 +37,5 @@ way for a new file to get a simple change of view. This behaviour and its markup
 
 Partly. A writer can put the overlay in the page, hidden, with one item for each picture, open it
 with `show` and `hide` from each thumbnail, step with `next` and `previous` and close it with `hide`.
-The captions are written into the items. There is no Escape, no arrow keys and no handling of focus.
+The captions are written into the items. A `data-wsnp-key` attribute on `body` can bind Escape to `hide` and the arrow keys to `previous` and
+`next`. There is no handling of focus: the basic actions do not move it into the overlay or back.

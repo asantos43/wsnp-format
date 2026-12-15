@@ -8,7 +8,10 @@ runs only with the user's permission.
 
 What a saved page can still do is done by the reader's own code: **standard behaviours** (tabs,
 carousels, windows), each documented in [`behaviors/`](behaviors/README.md), and a few **basic
-actions** that a page asks for in its markup (`data-wsnp-click="show #panel"`), defined in the draft.
+actions** that a page asks for in its markup, defined in the draft. A click is
+`data-wsnp-click="show #panel"`; the other triggers are a change of a form control (`data-wsnp-change`),
+a key press (`data-wsnp-key`) and the pointer or the keyboard focus entering an element
+(`data-wsnp-hover`).
 
 The current revision of the draft is **-01**. The programs listed below were written against -00; the
 draft's "Implementation Status" appendix says what each one does.

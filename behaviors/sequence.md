@@ -75,6 +75,8 @@ way for a new file to get a simple change of view. This behaviour and its markup
 Partly. With every picture in the page as the children of one element, `next` and `previous` step
 through them, `show` and `hide` go to a given one, and `add-class` and `remove-class` change a view
 mode that the page's styles make with a class. `next` and `previous` do not update a page number
-outside the pictures or redraw the bars, and no basic action answers the arrow keys, sees which side
+outside the pictures or redraw the bars, and no basic action sees which side
 of a picture was clicked (a writer can lay a button over each half) or takes a page number typed into
-a field.
+a field. The arrow keys are `data-wsnp-key="ArrowLeft: previous #pics; ArrowRight: next #pics"` on
+`body`; the page decides which key goes on, and the direction does not change with a right-to-left
+reading.
