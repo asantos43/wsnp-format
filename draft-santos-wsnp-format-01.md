@@ -52,8 +52,12 @@ This document is subject to BCP 78 and the IETF Trust's Legal Provisions Relatin
   - [7.3. Basic Actions](#basic-actions)
     - [7.3.1. Syntax](#action-syntax)
     - [7.3.2. The Actions](#action-list)
-    - [7.3.3. Activation](#action-activation)
-    - [7.3.4. Views, State and Writers](#action-limits)
+    - [7.3.3. Reading and Applying a List](#action-applying)
+    - [7.3.4. Click](#action-click)
+    - [7.3.5. Change](#action-change)
+    - [7.3.6. Key](#action-key)
+    - [7.3.7. Hover](#action-hover)
+    - [7.3.8. Views, State and Writers](#action-limits)
 - [8. Profiles: ".wsnp" and ".wsnpx"](#profiles)
   - [8.1. Layout and Manifest of a ".wsnpx"](#x-layout)
   - [8.2. Scripts](#x-scripts)
@@ -496,7 +500,7 @@ Those documents [\[BEHAVIOURS\]](#ref-BEHAVIOURS) are part of this format and ar
 
 - A behaviour only changes what is shown. Which tab or slide is open is not part of the state.
 
-- When a click could belong to several behaviours, their documents say which takes it. A click that applies basic actions ([Section 7.3](#basic-actions)) belongs to none.
+- When a click or a key press could belong to several behaviours, their documents say which takes it. A click or a key press that applies basic actions ([Section 7.3](#basic-actions)) belongs to none.
 
 The first ones come from the offline library of PageKeep [\[PAGEKEEP\]](#ref-PAGEKEEP). The set is extended by registering a behaviour, which takes its document and one entry of the registry, not a new revision of this document. A new behaviour MUST:
 
@@ -522,15 +526,30 @@ The manifest member "behaviors" ([Section 6.1](#manifest-fields)) is OPTIONAL. I
 
 ### 7.3. Basic Actions
 
-Basic actions let a page say in its markup what a click changes in what is shown, without any script of the file: a reader makes the change with its own code. They are a small closed vocabulary, defined here. A writer composes them as its page needs, and a new composition needs nothing, neither a registration nor a new revision; a new action needs a new revision of this document.
+Basic actions let a page say in its markup what a click, a change of a form control, a key press or the pointer's presence changes in what is shown, without any script of the file: a reader makes the change with its own code. They are a small closed vocabulary of actions and a small closed set of triggers, defined here. A writer composes them as its page needs, and a new composition needs nothing, neither a registration nor a new revision; a new action or a new trigger needs a new revision of this document.
 
-An element asks for actions with the attribute "data-wsnp-click". Attribute names that start with "data-wsnp-" are reserved for this document. A reader SHOULD apply basic actions, and one that does applies all of them as written here. It applies them in every document of a snapshot (the page, or a frame saved inline) that holds the attribute, whether or not that document loads a script of "\_wsnp/". They need no permission, in a ".wsnpx" either, and a reader applies them whether or not an application is enabled. A writer MAY put in "\_wsnp/" a script that does the same for a person who opens the unzipped file; a reader does not run it ([Section 7.1](#file-scripts)).
+An element asks for actions with one of the attributes of [Table 3](#ex-table-triggers), each of which names a trigger. Attribute names that start with "data-wsnp-" are reserved for this document. A reader SHOULD apply basic actions, and one that does applies every trigger of the table as written here, and the rules of [Section 7.3.3](#action-applying). It applies them in every document of a snapshot (the page, or a frame saved inline) that holds the attribute, whether or not that document loads a script of "\_wsnp/". They need no permission, in a ".wsnpx" either, and a reader applies them whether or not an application is enabled. A writer MAY put in "\_wsnp/" a script that does the same for a person who opens the unzipped file; a reader does not run it ([Section 7.1](#file-scripts)).
+
+A reader that does not know a trigger, because it was written before the trigger was defined or applies only some, MUST ignore the attribute of that trigger: the page stays as recorded, the element does what it would without the attribute, and it is never an error. The same holds for an attribute whose value it does not fully know. A reader that applies a trigger applies it as written here, with every action: a trigger that is half implemented would give a page a different view in each reader. A writer therefore SHOULD keep the page readable where the actions are not applied ([Section 7.3.8](#action-limits)).
+
+<a id="ex-table-triggers"></a>
+
+| Attribute | The actions are applied when | Defined in |
+| --- | --- | --- |
+| data-wsnp-click | the user clicks the element or what is inside it, or activates it from the keyboard | [Section 7.3.4](#action-click) |
+| data-wsnp-change | the user changes the value or the checked state of a control (an "input", "select" or "textarea" element) | [Section 7.3.5](#action-change) |
+| data-wsnp-key | the user presses a key named in the value while the focus is in the element, or anywhere in the document for "body" | [Section 7.3.6](#action-key) |
+| data-wsnp-hover | the element becomes hovered: the pointer is over it, the keyboard focus is in it, or it was tapped; and they are put back when it stops being so | [Section 7.3.7](#action-hover) |
+
+*Table 3: The Triggers*
+
+The table is the registry of triggers: it is closed, and it can only grow by a new revision of this document, not by a registration. An element may have several of these attributes, which are independent of one another.
 
 <a id="action-syntax"></a>
 
 #### 7.3.1. Syntax
 
-The value of the attribute is a list of actions. In ABNF [\[RFC5234\]](#ref-RFC5234), with the case-sensitive strings of [\[RFC7405\]](#ref-RFC7405):
+The value of "data-wsnp-click", "data-wsnp-change" and "data-wsnp-hover" is a list of actions; that of "data-wsnp-key" is a list of actions with the keys that start them ([Section 7.3.6](#action-key)). In ABNF [\[RFC5234\]](#ref-RFC5234), with the case-sensitive strings of [\[RFC7405\]](#ref-RFC7405):
 
 ```abnf
 actions      = *ws action *ws *( ";" *ws action *ws ) [ ";" *ws ]
@@ -600,31 +619,104 @@ Only elements with an "id" that is such a "name" can be targets: there are no se
 
 The copy that "swap" puts in is inert. Before it enters the document, the reader removes from it every "script" element (those of SVG included), every "base", "meta", "object" and "embed" element, and every attribute whose name starts with "on". Nothing in what remains is run, and nothing in it is loaded from outside the snapshot ([Section 10](#readers)). The content of a "template" is part of the page: the rules of [Section 7](#page) for scripts, event handlers and references hold for it too.
 
-Besides "hidden", the classes, the children of a region and "aria-expanded" ([Section 7.3.3](#action-activation)), basic actions change nothing: none can set an event handler, a script, an address or any other attribute.
+Besides "hidden", the classes, the children of a region and "aria-expanded" ([Section 7.3.3](#action-applying)), basic actions change nothing: none can set an event handler, a script, an address or any other attribute.
 
-<a id="action-activation"></a>
+<a id="action-applying"></a>
 
-#### 7.3.3. Activation
+#### 7.3.3. Reading and Applying a List
 
-A click activates the closest element, from the one clicked up to the root, that has "data-wsnp-click" or is an "a" or "area" element with "href", or a "button", "input", "select", "textarea", "label" or "summary" element. Actions are applied only when that element has "data-wsnp-click", so a link or a control inside it keeps what it does.
+This section holds for every trigger. The reader reads the whole list and looks up every target before it applies the first action. When the value matches the syntax and every action can be applied to its targets, it applies them in order. Otherwise, when any action is unknown or malformed, names no element, or does not fit what it names (the "swap" rules), it applies none of them: it ignores the list, and what the user did has the effect it would have without the attribute. So a list is never half applied. An action that finds nothing to change ("show" on what is shown, "add-class" of a class that is there, "next" on the last item) does not stop the others. An action cannot name what an earlier action of the same list puts in the page. The sanitising of "swap" ([Section 7.3.2](#action-list)) is the same whichever trigger asks for it.
 
-The reader then reads the whole list and looks up every target, before it applies the first action. When the value matches the syntax and every action can be applied to its targets, it applies them in order, and cancels what the click would otherwise do: following a link, or submitting or resetting a form. Otherwise, when any action is unknown or malformed, names no element, or does not fit what it names (the "swap" rules), it applies none of them: it ignores the list, and the click does what it would do without the attribute. So a list is never half applied. An action that finds nothing to change ("show" on what is shown, "add-class" of a class that is there, "next" on the last item) does not stop the others. An action cannot name what an earlier action of the same list puts in the page.
+Accessibility. A class changes the look only: no action updates an attribute such as "aria-selected" or "aria-pressed", so a writer that uses one changes it with "swap", whose fragment records it, or leaves it out. When actions add or remove "hidden" on an element, the reader sets "aria-expanded", on each element of that document that has one of the attributes of [Table 3](#ex-table-triggers), "aria-expanded" and an "aria-controls" equal to the "id" of that element, to "true" when the element is now without "hidden" and to "false" when not. This holds when a hover is put back too. When "swap" removes the element that had the focus and puts in one with the same "id" that can take it, the reader SHOULD give it the focus.
+
+A trigger never makes a reader leave the snapshot, load a file, use the network or run a script: the actions are the whole of what it can do.
+
+<a id="action-click"></a>
+
+#### 7.3.4. Click
+
+A click activates the closest element, from the one clicked up to the root, that has "data-wsnp-click" or is an "a" or "area" element with "href", or a "button", "input", "select", "textarea", "label" or "summary" element. Actions are applied only when that element has "data-wsnp-click", so a link or a control inside it keeps what it does. When they are applied, the reader cancels what the click would otherwise do: following a link, or submitting or resetting a form. When they are not (the list is ignored), the click does what it would do without the attribute.
 
 Keyboard. A browser already turns Enter and Space on a "button", and Enter on a link, into a click. A writer SHOULD put the attribute on a "button" element of type "button". When a value that matches the syntax is on an element other than "a" or "area" with "href", "button", "input", "select", "textarea" and "summary", one that a "swap" put in included, the reader MUST make that element operable from the keyboard: it gives it "tabindex" 0 when it cannot take the focus, and treats Enter and Space pressed while it has the focus as a click. A writer SHOULD give such an element "role" "button".
 
-Accessibility. A class changes the look only: no action updates an attribute such as "aria-selected" or "aria-pressed", so a writer that uses one changes it with "swap", whose fragment records it, or leaves it out. When a list adds or removes "hidden" on an element, the reader sets "aria-expanded", on each element of that document that has "data-wsnp-click", "aria-expanded" and an "aria-controls" equal to the "id" of that element, to "true" when the element is now without "hidden" and to "false" when not. When "swap" removes the element that had the focus and puts in one with the same "id" that can take it, the reader SHOULD give it the focus.
+<a id="action-change"></a>
+
+#### 7.3.5. Change
+
+"data-wsnp-change" holds a list of actions. They are applied when the user changes the value or the checked state of an "input", a "select" or a "textarea" element: when the browser fires the "change" event [\[HTML\]](#ref-HTML) for what the user did. That event comes when a choice is made (a select, a checkbox, a radio button that becomes checked, not the one that stops being so) and, for a field of text, when the user commits it (usually by leaving the field), not at each key. A change made by a script, by resetting a form or by a reader that puts back the state of a field ([Section 8.8](#state)) fires no event the user made and applies no actions, and nothing is applied when the page is loaded: the page is shown as recorded, and a writer records the view that goes with the values it records.
+
+The attribute may be on the control or on any element that contains it, such as the "fieldset" of a group of radio buttons. The reader takes the closest element, from the control up to the root, that has the attribute, and applies its list as [Section 7.3.3](#action-applying) says. There is nothing to cancel: the change stays. The native controls already work from the keyboard, and the reader changes nothing about their focus.
+
+Choosing by value. In the value of "data-wsnp-change" only, the text "{value}" in a name (of a target or of a class) stands for the value of the control that changed. That is the "value" of an "input" (the text typed, or the "value" attribute of a radio button or a checkbox, which is "on" when it has none, whether it is checked or not) or of a "textarea", and the value of the selected option of a "select" (the first when several are selected). The replacement is made after the list has been read, and in names only. So the value never adds an action, an element or a separator to the list: whatever it holds, it becomes part of one name. In "data-wsnp-click" and the other attributes, "{value}" is just text, as in any name.
+
+When the name that results is not a "name" (the value is empty, or holds ";", a control character or white space), or is the "id" of no element, the action is *skipped*: it finds nothing to change, as "show" does on what is shown, and the other actions are applied. That is the one case in which an action that names no element does not make the reader ignore the list: a name with no "{value}" that names no element does. An element that is there but does not fit (a "swap" whose second target is not a "template") makes the reader ignore the list, as [Section 7.3.3](#action-applying) says. The names are compared code point for code point, as every name is, and there is nothing else: no expression, no part of a value, no conversion, no test.
+
+A writer SHOULD NOT put the control inside the region of a "swap" that its own change makes.
+
+<a id="action-key"></a>
+
+#### 7.3.6. Key
+
+"data-wsnp-key" holds one or more *key bindings*: the keys that start a list of actions, and the list. In ABNF [\[RFC5234\]](#ref-RFC5234), with the rules "action" and "ws" of [Section 7.3.1](#action-syntax):
+
+```abnf
+key-bindings = *ws binding *ws *( ";" *ws ( binding / action ) *ws )
+               [ ";" *ws ]
+binding      = key-set *ws ":" *ws action
+key-set      = key *( "," key )
+key          = %s"Enter" / %s"Escape" / %s"Space" /
+               %s"ArrowLeft" / %s"ArrowRight" /
+               %s"ArrowUp" / %s"ArrowDown" /
+               %s"Home" / %s"End" / %s"PageUp" / %s"PageDown" /
+               %x61-7A / %x30-39
+               ; a lowercase ASCII letter or a digit
+```
+
+A binding starts at a key set; the actions that follow it, up to the next key set, belong to it. The first item of the value is a binding, and a key set has no white space inside. The names are those of the "key" values of UI Events [\[UIEVENTS\]](#ref-UIEVENTS) ("Space" stands for " "), and a letter or a digit is the character the key produces: a binding for "a" does not apply on a keyboard layout where that key gives another letter. A letter is written in lowercase; the reader lowercases an ASCII letter it receives, so the binding applies when Caps Lock is on. The set of keys is closed, like the one of actions; "Tab" is not in it, so the attribute can never take the focus from a user. A value that does not match the syntax is ignored whole, and a binding whose actions cannot be applied ([Section 7.3.3](#action-applying)) applies none.
+
+The trigger is the "keydown" event of the key [\[UIEVENTS\]](#ref-UIEVENTS) whose target is the element or an element inside it: the element that has the focus, or the "body" element when nothing has. The attribute on "body" (or "html") therefore sees every key pressed in the document, and on another element only while the focus is inside it. The reader does not give the focus to anything because of this attribute. The reader follows these rules, in this order:
+
+1. Modifiers. A key press while Control, Alt, AltGraph, Meta or Shift is held, and one that is part of an IME composition ("isComposing"), applies nothing. The keys with a modifier belong to the browser, the system and the user's input method.
+
+2. Fields. When the target is an "input" element of any type, a "textarea", a "select" or an editable element, only "Escape" can apply a binding: every other key belongs to the field. When the target is an "a" or "area" element with "href", a "button", a "summary" or an element made operable by "data-wsnp-click" ([Section 7.3.4](#action-click)), "Enter" and "Space" belong to it, so that pressing them still clicks it; its other keys can apply a binding.
+
+3. The binding. From the target up to the root, the reader looks for the first element that has "data-wsnp-key", whose value matches the syntax and that has a binding naming the key. An element whose value does not match, or has no binding for the key, is passed over: an inner binding for Enter does not hide an outer one for Escape. When several bindings of one value name the key, the first is used. When no element has one, the key does what it would do.
+
+4. The actions. The list of that binding is applied as [Section 7.3.3](#action-applying) says. When it is applied, the reader cancels what the key would otherwise do (scrolling, moving a caret), and no other handler of the reader takes the key. When it is not, the key does what it would do, and the search goes no further up.
+
+5. Repeats. While a key is held, the browser repeats the "keydown" event with "repeat" true. A repeat finds the binding and cancels the key's action as the first press did, but applies nothing again: a binding runs once for each press. The "keyup" event and the text a key types are not used.
+
+A writer SHOULD say the keys it binds to people (the "aria-keyshortcuts" attribute is for that) and SHOULD NOT depend on a key as the only way to reach content.
+
+<a id="action-hover"></a>
+
+#### 7.3.7. Hover
+
+"data-wsnp-hover" holds a list of actions that is put back when the element stops being hovered. The list MUST NOT contain "swap", which changes the children of a region and cannot be put back; a list that does is not valid and is ignored. The element is *hovered* while at least one of these holds:
+
+- The pointer is over it or over what is inside it, as "enter" and "leave" events of Pointer Events [\[POINTEREVENTS\]](#ref-POINTEREVENTS) tell, for a mouse or a pen. The events of a touch pointer do not count: they come at every touch, and while the user scrolls.
+
+- The keyboard focus is in it: the element or an element inside it has the focus and the focus is one the browser shows (":focus-visible" [\[SELECTORS4\]](#ref-SELECTORS4)), which is the focus that came from the keyboard. The focus that a click gave to a button or a link does not count, so that what a pointer opened does not stay open after the pointer leaves.
+
+- It was tapped: a click made by a touch pointer was on the element or inside it, and no click by a touch pointer has been outside it since. A tap inside again changes nothing. This is how a device without a pointer that hovers reaches what the attribute shows.
+
+When the element becomes hovered (none of these held before, one holds now), the reader reads the list, looks up its targets and applies it as [Section 7.3.3](#action-applying) says, and notes every change it makes: for each element, the "hidden" attribute and each class that went from one value to another. When the element stops being hovered (none holds now), the reader goes through the notes in reverse order and puts each one back to the value it had, unless the element no longer has the value the actions gave it: something else changed it since (a click, a key, another hover) and that stays. So leaving undoes what entering did, and no more: "show" of an element that was shown changed nothing, and leaving does not hide it. The list is read when the element becomes hovered, never again, and it is not applied again while the element stays so (the pointer moving inside, the focus moving from one element to another inside, or both the pointer and the focus being there). Nothing is applied when the page is loaded, even when the pointer is over the element.
+
+Keyboard. The attribute MUST work from the keyboard. A writer SHOULD put it on an element that can take the focus, such as a link or a button, or that holds one. When a value that is valid is on an element that cannot take the focus and holds no element that can (at that moment), the reader MUST give it "tabindex" 0. An element with "tabindex" "-1" is left as it is.
+
+What a hover shows SHOULD be inside the element, or the pointer, leaving the element to reach it, makes it go; the same holds for the tap. A writer who wants a way to dismiss it that does not move the pointer can add a "data-wsnp-key" binding for "Escape" to the same element: what that hides stays hidden when the element stops being hovered, because it no longer has the value the hover gave it. A writer SHOULD NOT give an element that a tap activates both this attribute and "data-wsnp-click": the tap makes both.
 
 <a id="action-limits"></a>
 
-#### 7.3.4. Views, State and Writers
+#### 7.3.8. Views, State and Writers
 
 What basic actions change is a view. It changes nothing in the file, it is not part of the state ([Section 8.8](#state)), and opening the file again shows the page as saved. A writer SHOULD NOT put form fields, or text a user is expected to mark, in a "template" or in the region of a "swap": the next "swap" discards what was typed there, and the state may not find the place again.
 
-A writer SHOULD keep the page readable where the actions are not applied, and makes sure that the page's styles do not keep on screen an element that has "hidden".
+A writer SHOULD keep the page readable where the actions are not applied: the content that only a hover, a key or a change of a control shows is also reachable in some other way (not "hidden", or behind a control that "data-wsnp-click" opens), and the page's styles do not keep on screen an element that has "hidden".
 
-This list of actions can only grow by a new revision of this document. That needs no new "format\_version": a reader ignores an attribute it does not fully know.
+The list of actions and the set of triggers can only grow by a new revision of this document. That needs no new "format\_version": a reader ignores an attribute it does not fully know.
 
-For example, a button that opens and closes a part of the page, and a set of pictures with arrows:
+For example, a button that opens and closes a part of the page, and a set of pictures with arrows (the examples of the other triggers follow the explanation of each):
 
 ```html
 <button type="button" data-wsnp-click="toggle #more"
@@ -637,6 +729,69 @@ For example, a button that opens and closes a part of the page, and a set of pic
   <img src="assets/images/one.jpg" alt="One">
   <img src="assets/images/two.jpg" alt="Two" hidden>
 </div>
+```
+
+A select that shows the part with the chosen value, a checkbox that opens a part, and radio buttons that mark the chosen one with a class (the group's "fieldset" holds the attribute):
+
+```html
+<select id="size"
+        data-wsnp-change="hide #size-small; hide #size-large;
+                          show #size-{value}">
+  <option value="">Choose a size</option>
+  <option value="small">Small</option>
+  <option value="large">Large</option>
+</select>
+<div id="size-small" hidden>20 cm</div>
+<div id="size-large" hidden>40 cm</div>
+
+<label>
+  <input type="checkbox" data-wsnp-change="toggle #gift"> A gift
+</label>
+<div id="gift" hidden>Write the card here.</div>
+
+<fieldset data-wsnp-change="remove-class chosen #tea;
+          remove-class chosen #coffee; add-class chosen #{value}">
+  <label id="tea">
+    <input type="radio" name="drink" value="tea"> Tea</label>
+  <label id="coffee">
+    <input type="radio" name="drink" value="coffee"> Coffee</label>
+</fieldset>
+```
+
+Arrow keys and Escape for the whole page, and Escape inside a panel only:
+
+```html
+<body data-wsnp-key="ArrowLeft: previous #pics;
+                     ArrowRight: next #pics;
+                     h: show #help; Escape: hide #help">
+<div id="pics">
+  <img src="assets/images/one.jpg" alt="One">
+  <img src="assets/images/two.jpg" alt="Two" hidden>
+</div>
+<p id="help" hidden>Arrows: pictures. Escape: close this.</p>
+
+<div id="panel" data-wsnp-key="Escape: hide #panel">
+  <button type="button">First</button>
+  <a href="https://example.org/">Second</a>
+</div>
+</body>
+```
+
+A menu that opens under the pointer or the keyboard focus, and a note that follows a word:
+
+```html
+<ul>
+  <li data-wsnp-hover="show #sub; add-class open #products">
+    <a id="products" href="products.html">Products</a>
+    <ul id="sub" hidden>
+      <li><a href="alpha.html">Alpha</a></li>
+      <li><a href="beta.html">Beta</a></li>
+    </ul>
+  </li>
+</ul>
+
+<span data-wsnp-hover="show #note">price*</span>
+<small id="note" hidden>*per month</small>
 ```
 
 <a id="profiles"></a>
@@ -657,7 +812,7 @@ As ".xlsx" and ".xlsm" share one container and differ in what they may contain (
 | Pages | exactly one | one or more |
 | Readers | any WSNP reader | a ".wsnpx"-aware reader only |
 
-*Table 3: The Two Profiles*
+*Table 4: The Two Profiles*
 
 A ".wsnpx" has three layers, and keeping them apart is what lets a user change a signed page without breaking its signature, and share it without what they typed:
 
@@ -669,7 +824,7 @@ A ".wsnpx" has three layers, and keeping them apart is what lets a user change a
 | State | "state/" | what the user changed and what the application wrote; has its own hashes; changing it leaves the original and its signature as they were |
 | Application (optional) | "app/", "data/" and the "app" object | described by the manifest like the original; its scripts run only with the user's permission |
 
-*Table 4: The Three Layers of a ".wsnpx"*
+*Table 5: The Three Layers of a ".wsnpx"*
 
 A ".wsnpx" with no application is valid: a page the user filled in or marked. No permission is needed for it, since the reader's own code records the state and no code of the file runs. A ".wsnpx" may also be an application with no captured page at all.
 
@@ -860,7 +1015,7 @@ With no permission, an application runs offline, reads the data of the file, cha
 | clipboard | write text to the clipboard, only in answer to an action of the user |
 | network | contact the origins of its "origins", and only those ("connect-src"); never to load code |
 
-*Table 5: Permissions*
+*Table 6: Permissions*
 
 A reader grants only the permissions it knows and the user accepted; the others are refused.
 
@@ -903,7 +1058,7 @@ The application runs in a sandboxed frame without "allow-same-origin", so it has
 | download { name, media\_type, text } or { name, media\_type, bytes } | { saved } | "download" |
 | clipboard.write { text } | {} | "clipboard" |
 
-*Table 6: Calls of the Reader API*
+*Table 7: Calls of the Reader API*
 
 - A "path" of "data.\*" starts with "data/" and follows [Section 5](#paths); "data.write" refuses one that differs only in case from a file of "data/" or "state/data/".
 
@@ -1377,7 +1532,7 @@ The state is checked apart ([Section 8.8.6](#state-validation)) and never makes 
 
 "format\_version" is "major.minor". A reader opens any file whose major version it knows and ignores fields and entries it does not know; a new minor version only adds. A new major version may change anything, and readers refuse majors they do not know. "encryption\_version" follows the same rule for [Section 9](#password), and "state\_version" for [Section 8.8](#state).
 
-Version 1.1 adds the signature of [Section 12](#signing) and nothing else. Version 1.2 is the manifest of a ".wsnpx" as this document defines it ([Section 8](#profiles)). A ".wsnp" stays at 1.0 or 1.1, and every ".wsnp" file that was valid before is still valid. A new standard behaviour ([Section 7.2](#behaviour-set)), the optional member "behaviors", the attribute of the basic actions ([Section 7.3](#basic-actions)) and the entries under "\_wsnp/original/" ([Section 12.6](#upgrading)) need no new version, since a reader ignores what it does not know. Possible additions in a later 1.x: several pages in ".wsnp", text extracted for search, workers for applications.
+Version 1.1 adds the signature of [Section 12](#signing) and nothing else. Version 1.2 is the manifest of a ".wsnpx" as this document defines it ([Section 8](#profiles)). A ".wsnp" stays at 1.0 or 1.1, and every ".wsnp" file that was valid before is still valid. A new standard behaviour ([Section 7.2](#behaviour-set)), the optional member "behaviors", the attributes of the basic actions ([Section 7.3](#basic-actions)) and the entries under "\_wsnp/original/" ([Section 12.6](#upgrading)) need no new version, since a reader ignores what it does not know. Possible additions in a later 1.x: several pages in ".wsnp", text extracted for search, workers for applications.
 
 <a id="signing"></a>
 
@@ -1543,7 +1698,9 @@ It MUST NOT claim more. The original manifest vouches only for those files, and 
 
 A WSNP file received from someone else is untrusted input. The protections of this document are the path rules ([Section 5](#paths)), which keep entry names inside the folder they are unzipped into; the removal of the original page's scripts ([Section 7](#page)); the rule that a reader runs no script of a ".wsnp" ([Section 7.1](#file-scripts)); the isolation of [Section 10](#readers); the validation of [Section 10.1](#validation); and, for ".wsnpx", scripts that stay off until the user enables them ([Section 8.3](#x-opening)).
 
-Standard behaviours and basic actions let whoever wrote a file change what is shown after a click. They move and show only what the file already holds, under the same sandbox and policy, and a signature covers that content; but what is on screen after a click need not be what was on screen when the page was captured.
+Standard behaviours and basic actions let whoever wrote a file change what is shown after a click and, for basic actions, after a change of a control, a key press, or the pointer or the focus entering an element. They move and show only what the file already holds, under the same sandbox and policy, and a signature covers that content; but what is on screen after such an event need not be what was on screen when the page was captured.
+
+The triggers of [Section 7.3](#basic-actions) add no way to run script, to load or send anything, or to navigate: every one applies the same closed actions, reads the list whole and applies none of it unless it can apply all ([Section 7.3.3](#action-applying)), and "swap" gives it only the copy of a recorded "template" with its scripts, "base", "meta", "object" and "embed" elements and "on" attributes removed, whichever trigger asks. The value of a control reaches a list only inside one name of a "data-wsnp-change" list, after the list has been read, so what a user types cannot add an action or a separator: it can only pick, among the elements the file already holds, one whose "id" it spells. A hover cannot be used for more than the CSS ":hover" of the page can do, and it leaves the changes that something else made in the meantime as they are. A key binding is for the document of the frame only: it never takes a key with a modifier, never one typed into a field (except "Escape"), and the reader's own keys, outside the frame, are not seen by it. Because these triggers fire without a click, a page that lays an element over the whole window can change its view as soon as the pointer moves; the change is still one of what is shown.
 
 A ".wsnp" unzipped and opened in a browser is outside the reader's sandbox and policy, and the scripts it carries then run like those of any local page. The size limits of [Section 2](#container) bound what an archive can expand to, but that bound is still large, so implementations need to read entries as streams where they can.
 
@@ -1769,7 +1926,7 @@ This document requests the registration of two media types in the vendor tree, f
 
 IANA is requested to create a registry named "WSNP Standard Behaviours". Each entry has a name, a description and a reference to the document that defines the behaviour. A name is made of lowercase ASCII letters, digits and hyphens, starts with a letter and has at most 64 characters; once registered, it is not given another meaning.
 
-The registration policy is Specification Required [\[RFC8126\]](#ref-RFC8126). The designated expert checks that the document gives the markup contract and says what the behaviour does, that the behaviour meets the requirements of [Section 7.2](#behaviour-set), and that a change to the document of a registered behaviour only adds to it. [Table 7](#ex-table-behaviours) gives the initial contents.
+The registration policy is Specification Required [\[RFC8126\]](#ref-RFC8126). The designated expert checks that the document gives the markup contract and says what the behaviour does, that the behaviour meets the requirements of [Section 7.2](#behaviour-set), and that a change to the document of a registered behaviour only adds to it. [Table 8](#ex-table-behaviours) gives the initial contents.
 
 <a id="ex-table-behaviours"></a>
 
@@ -1787,7 +1944,7 @@ The registration policy is Specification Required [\[RFC8126\]](#ref-RFC8126). T
 | editors | code editors: copying and word wrap | "editors.md" of [\[BEHAVIOURS\]](#ref-BEHAVIOURS) |
 | splitter | split views | "splitter.md" of [\[BEHAVIOURS\]](#ref-BEHAVIOURS) |
 
-*Table 7: Initial Contents of the Registry*
+*Table 8: Initial Contents of the Registry*
 
 <a id="section-15"></a>
 
@@ -1811,6 +1968,8 @@ The registration policy is Specification Required [\[RFC8126\]](#ref-RFC8126). T
 
 - <a id="ref-ISO8601"></a> **\[ISO8601\]** International Organization for Standardization, "Date and time - Representations for information interchange", ISO 8601, 2019, <https://www.iso.org/iso-8601-date-and-time-format.html>.
 
+- <a id="ref-POINTEREVENTS"></a> **\[POINTEREVENTS\]** W3C, "Pointer Events", <https://www.w3.org/TR/pointerevents/>.
+
 - <a id="ref-RFC1951"></a> **\[RFC1951\]** Deutsch, P., "DEFLATE Compressed Data Format Specification version 1.3", RFC 1951, DOI 10.17487/RFC1951, May 1996, <https://www.rfc-editor.org/info/rfc1951>.
 
 - <a id="ref-RFC2119"></a> **\[RFC2119\]** Bradner, S., "Key words for use in RFCs to Indicate Requirement Levels", BCP 14, RFC 2119, DOI 10.17487/RFC2119, March 1997, <https://www.rfc-editor.org/info/rfc2119>.
@@ -1831,9 +1990,13 @@ The registration policy is Specification Required [\[RFC8126\]](#ref-RFC8126). T
 
 - <a id="ref-RFC8259"></a> **\[RFC8259\]** Bray, T., Ed., "The JavaScript Object Notation (JSON) Data Interchange Format", STD 90, RFC 8259, DOI 10.17487/RFC8259, December 2017, <https://www.rfc-editor.org/info/rfc8259>.
 
+- <a id="ref-SELECTORS4"></a> **\[SELECTORS4\]** W3C, "Selectors Level 4", <https://www.w3.org/TR/selectors-4/>.
+
 - <a id="ref-SP800-38D"></a> **\[SP800-38D\]** National Institute of Standards and Technology, "Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC", NIST SP 800-38D, November 2007, <https://doi.org/10.6028/NIST.SP.800-38D>.
 
 - <a id="ref-UAX15"></a> **\[UAX15\]** Unicode Consortium, "Unicode Normalization Forms", Unicode Standard Annex #15, <https://www.unicode.org/reports/tr15/>.
+
+- <a id="ref-UIEVENTS"></a> **\[UIEVENTS\]** W3C, "UI Events", <https://www.w3.org/TR/uievents/>.
 
 - <a id="ref-UNICODE"></a> **\[UNICODE\]** The Unicode Consortium, "The Unicode Standard", <https://www.unicode.org/versions/latest/>.
 
@@ -1887,7 +2050,7 @@ The markup contract of each standard behaviour, and what a reader does with it, 
 
 - The standard behaviours are a set that can be extended through an IANA registry that gives each a name, each in a document of its own; the manifest has a new OPTIONAL member, "behaviors" ([Section 7.2](#behaviour-set), [Section 14.3](#iana-behaviours)).
 
-- Basic actions are new: a page can ask, with the attribute "data-wsnp-click", for simple changes of what is shown (showing and hiding, classes, the next and previous item, a recorded fragment) ([Section 7.3](#basic-actions)).
+- Basic actions are new: a page can ask, with the attributes "data-wsnp-click", "data-wsnp-change", "data-wsnp-key" and "data-wsnp-hover", for simple changes of what is shown (showing and hiding, classes, the next and previous item, a recorded fragment) after a click, a change of a control, a key press, or the pointer or the keyboard focus entering an element ([Section 7.3](#basic-actions)). The change trigger can use the value of the control in a name; a hover is put back when it ends; a reader that does not know a trigger ignores its attribute.
 
 - A ".wsnpx" is redefined (no program implemented the earlier definition): three layers, with a state kept apart from the original ([Section 8.8](#state)); the application is optional, and so are "created", "source", "viewport" and "failed"; a filled-in ".wsnp" keeps its manifest and signature ([Section 8.7](#x-conversion)).
 
