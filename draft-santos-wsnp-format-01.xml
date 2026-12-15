@@ -1451,7 +1451,7 @@ style-src 'self' 'unsafe-inline' data:
   <t>This section follows the practice of <xref target="RFC7942"/>.</t>
   <ul spacing="normal">
     <li>PageKeep, a browser extension (https://github.com/asantos43/webpage-snapshot), writes ".wsnp" files: popup, "Save as", ".wsnp". It writes only open ".wsnp" files, not ".wsnpx" or protected ones, and writes neither "behaviors" nor "data-wsnp-click". Its offline library is the source of the first behaviour documents <xref target="BEHAVIOURS"/>.</li>
-    <li>WSNP Viewer, a desktop application (https://github.com/asantos43/wsnp-viewer), reads ".wsnp" files, and saves and opens protected ones. It was written against revision -00 and does not yet meet every requirement of this one.</li>
+    <li>WSNP Viewer, a desktop application (https://github.com/asantos43/wsnp-viewer), reads ".wsnp" files. It does not support password protection (<xref target="password"/>): it refuses a protected file, saying "this snapshot is password-protected" as <xref target="protected-rules"/> requires of such a reader, and it does not write protected files. It was written against revision -00 and does not yet meet every requirement of this one.</li>
     <li>No program implements ".wsnpx", the state or the basic actions yet.</li>
     <li>Reference tools are in the "tests" folder of the PageKeep repository: "wsnp-check.mjs" validates a ".wsnp" file, and "wsnp-crypt.mjs" implements password protection. Both are plain Node.js modules with no dependency, for readers to reuse.</li>
     <li>The size limits of <xref target="container"/>, the maximum number of iterations and the check of "payload_bytes" before allocation (<xref target="encryption"/>) are newer than these implementations, which do not all enforce them yet.</li>

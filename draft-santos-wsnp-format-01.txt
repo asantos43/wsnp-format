@@ -3233,15 +3233,15 @@ Appendix C.  Implementation Status
       documents [BEHAVIOURS].
 
    *  WSNP Viewer, a desktop application (https://github.com/asantos43/
-      wsnp-viewer), reads ".wsnp" files, and saves and opens protected
-      ones.  It was written against revision -00 and does not yet meet
-      every requirement of this one.
+      wsnp-viewer), reads ".wsnp" files.  It does not support password
+      protection (Section 9): it refuses a protected file, saying "this
+      snapshot is password-protected" as Section 9.3 requires of such a
+      reader, and it does not write protected files.  It was written
+      against revision -00 and does not yet meet every requirement of
+      this one.
 
    *  No program implements ".wsnpx", the state or the basic actions
       yet.
-
-
-
 
 
 
