@@ -34,4 +34,4 @@ present.
 For comparison only: the [basic actions](../draft-santos-wsnp-format-01.md#basic-actions) are another
 way for a new file to get a simple change of view. This behaviour and its markup stay as they are.
 
-No. The basic actions are about clicks and have no dragging, keys or sizes.
+No. The basic actions have no dragging and no sizes. A key or a click can show or hide a part, but nothing moves a divider.
