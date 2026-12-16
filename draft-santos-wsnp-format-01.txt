@@ -3649,10 +3649,9 @@ Internet-Draft                    WSNP                     December 2026
    *  WSNP Viewer, a desktop application (https://github.com/asantos43/
       wsnp-viewer), reads ".wsnp" files.  It opens protected files and
       adds or removes the password (Section 9), runs no script of a
-      file, and carries its own standard behaviours and the "data-wsnp-
-      click" basic actions (Section 7.3).  It refuses ".wsnpx" files.
-      It does not yet support the other triggers of Section 7.3 and does
-      not meet every requirement of this revision.
+      file, and carries its own standard behaviours and the basic
+      actions with their click, change, key and hover triggers
+      (Section 7.3).  It refuses ".wsnpx" files.
 
    *  No program implements ".wsnpx", the state or the basic actions
       yet.
@@ -3672,6 +3671,7 @@ Author's Address
    Anderson Santos
    Email: asantos35@gmail.com
    URI:   https://github.com/asantos43/wsnp-format
+
 
 
 
