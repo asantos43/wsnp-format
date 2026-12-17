@@ -2082,7 +2082,7 @@ This section follows the practice of [\[RFC7942\]](#ref-RFC7942).
 
 - PageKeep, a browser extension (https://github.com/asantos43/webpage-snapshot), writes ".wsnp" files: popup, "Save as", ".wsnp". It writes only open ".wsnp" files, not ".wsnpx" or protected ones, and writes neither "behaviors" nor "data-wsnp-click". Its offline library is the source of the first behaviour documents [\[BEHAVIOURS\]](#ref-BEHAVIOURS).
 
-- WSNP Viewer, a desktop application (https://github.com/asantos43/wsnp-viewer), reads ".wsnp" files. It does not support password protection ([Section 9](#password)): it refuses a protected file, saying "this snapshot is password-protected" as [Section 9.3](#protected-rules) requires of such a reader, and it does not write protected files. It was written against revision -00 and does not yet meet every requirement of this one.
+- WSNP Viewer, a desktop application (https://github.com/asantos43/wsnp-viewer), reads ".wsnp" files. It opens protected files and adds or removes the password ([Section 9](#password)), runs no script of a file, and carries its own standard behaviours and the basic actions with their click, change, key and hover triggers ([Section 7.3](#basic-actions)). It refuses ".wsnpx" files.
 
 - No program implements ".wsnpx", the state or the basic actions yet.
 
